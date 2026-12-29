@@ -11,12 +11,14 @@
     '.visitBtn{width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;cursor:pointer}' +
     '#myBio{width:100%;max-width:320px;padding:13px;border:1px solid #bbb;border-radius:12px;font-size:16px;background:transparent;color:inherit}' +
     '#emojiBox{display:none;position:fixed;inset:0;background:#000a;z-index:1600;justify-content:center;align-items:center;padding:18px}' +
-    '#emojiCard{background:#fff;color:#222;width:100%;max-width:360px;border-radius:24px;padding:22px;text-align:center}' +
+    '#emojiCard{background:#fff;color:#222;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;border-radius:24px;padding:22px;text-align:center}' +
     'body.dark #emojiCard{background:#1a1a1a;color:#fff}' +
-    '#emojiGrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}' +
+    '.emojiGrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}' +
     '.emojiPick{font-size:28px;background:#f3efff;border:2px solid transparent;border-radius:14px;padding:7px 9px;cursor:pointer}' +
     'body.dark .emojiPick{background:#2a1a4a}' +
     '.emojiPick.selected{border-color:#7c3aed}' +
+    '.adminPick{background:#fff7e0;border:2px solid #f59e0b}' +
+    'body.dark .adminPick{background:#3a2a00}' +
     '#profileCircle{cursor:pointer}';
   document.head.appendChild(style);
 
@@ -68,7 +70,7 @@
   emojiCard.id = 'emojiCard';
   emojiCard.innerHTML = '<h3 style="margin:4px 0">😎 Choose your emoji</h3>';
   var grid = document.createElement('div');
-  grid.id = 'emojiGrid';
+  grid.className = 'emojiGrid';
   ['😎','😀','😂','🥰','😍','🤩','😜','🤔','😴','🥳','😇','🤠','👑','🔥','⭐','❤️','🌸','🦁','🐯','🐼','🦊','🐸','⚽','🎮','🎧','🚀','💎','🌙'].forEach(function(e){
     var b = document.createElement('button');
     b.className = 'emojiPick';
@@ -80,6 +82,35 @@
     grid.appendChild(b);
   });
   emojiCard.appendChild(grid);
+
+  var adminTitle = document.createElement('h3');
+  adminTitle.textContent = '👑 Admin Special';
+  adminTitle.style.color = '#f59e0b';
+  adminTitle.style.display = 'none';
+  emojiCard.appendChild(adminTitle);
+  var adminGrid = document.createElement('div');
+  adminGrid.className = 'emojiGrid';
+  adminGrid.style.display = 'none';
+  emojiCard.appendChild(adminGrid);
+
+  function buildAdminGrid(){
+    var show = me === ADMIN;
+    adminTitle.style.display = show ? 'block' : 'none';
+    adminGrid.style.display = show ? 'flex' : 'none';
+    adminGrid.innerHTML = '';
+    if(!show) return;
+    ['⚡','🐉','🦅','🛡️','🔱','♛','🏆','🌟','🪽','🔮'].forEach(function(e){
+      var b = document.createElement('button');
+      b.className = 'emojiPick adminPick';
+      b.textContent = e;
+      b.onclick = function(){
+        db.ref('users/' + me + '/emoji').set(e);
+        emojiBox.style.display = 'none';
+      };
+      adminGrid.appendChild(b);
+    });
+  }
+
   var emojiClose = document.createElement('button');
   emojiClose.className = 'visitBtn';
   emojiClose.style.background = '#555';
@@ -90,6 +121,7 @@
   document.body.appendChild(emojiBox);
 
   document.getElementById('profileCircle').onclick = function(){
+    buildAdminGrid();
     emojiBox.style.display = 'flex';
   };
 
