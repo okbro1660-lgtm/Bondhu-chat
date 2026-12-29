@@ -10,10 +10,14 @@
     'body.dark #visitBio{color:#bbb}' +
     '.visitBtn{width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;cursor:pointer}' +
     '#myBio{width:100%;max-width:320px;padding:13px;border:1px solid #bbb;border-radius:12px;font-size:16px;background:transparent;color:inherit}' +
-    '#emojiGrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:330px;margin:6px 0}' +
+    '#emojiBox{display:none;position:fixed;inset:0;background:#000a;z-index:1600;justify-content:center;align-items:center;padding:18px}' +
+    '#emojiCard{background:#fff;color:#222;width:100%;max-width:360px;border-radius:24px;padding:22px;text-align:center}' +
+    'body.dark #emojiCard{background:#1a1a1a;color:#fff}' +
+    '#emojiGrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}' +
     '.emojiPick{font-size:28px;background:#f3efff;border:2px solid transparent;border-radius:14px;padding:7px 9px;cursor:pointer}' +
     'body.dark .emojiPick{background:#2a1a4a}' +
-    '.emojiPick.selected{border-color:#7c3aed}';
+    '.emojiPick.selected{border-color:#7c3aed}' +
+    '#profileCircle{cursor:pointer}';
   document.head.appendChild(style);
 
   var box = document.createElement('div');
@@ -57,6 +61,38 @@
     openChat(visiting);
   };
 
+  var emojiBox = document.createElement('div');
+  emojiBox.id = 'emojiBox';
+  emojiBox.onclick = function(e){ if(e.target === emojiBox) emojiBox.style.display = 'none'; };
+  var emojiCard = document.createElement('div');
+  emojiCard.id = 'emojiCard';
+  emojiCard.innerHTML = '<h3 style="margin:4px 0">😎 Choose your emoji</h3>';
+  var grid = document.createElement('div');
+  grid.id = 'emojiGrid';
+  ['😎','😀','😂','🥰','😍','🤩','😜','🤔','😴','🥳','😇','🤠','👑','🔥','⭐','❤️','🌸','🦁','🐯','🐼','🦊','🐸','⚽','🎮','🎧','🚀','💎','🌙'].forEach(function(e){
+    var b = document.createElement('button');
+    b.className = 'emojiPick';
+    b.textContent = e;
+    b.onclick = function(){
+      db.ref('users/' + me + '/emoji').set(e);
+      emojiBox.style.display = 'none';
+    };
+    grid.appendChild(b);
+  });
+  emojiCard.appendChild(grid);
+  var emojiClose = document.createElement('button');
+  emojiClose.className = 'visitBtn';
+  emojiClose.style.background = '#555';
+  emojiClose.textContent = 'Close';
+  emojiClose.onclick = function(){ emojiBox.style.display = 'none'; };
+  emojiCard.appendChild(emojiClose);
+  emojiBox.appendChild(emojiCard);
+  document.body.appendChild(emojiBox);
+
+  document.getElementById('profileCircle').onclick = function(){
+    emojiBox.style.display = 'flex';
+  };
+
   var emojiMap = {};
   db.ref('users').on('value', function(s){
     emojiMap = {};
@@ -98,24 +134,6 @@
   chatWith.style.cursor = 'pointer';
   chatWith.onclick = function(){ if(other) openVisit(other); };
 
-  var pickTitle = document.createElement('div');
-  pickTitle.textContent = '😎 Choose your emoji';
-  pickTitle.style.fontWeight = 'bold';
-
-  var grid = document.createElement('div');
-  grid.id = 'emojiGrid';
-  ['😎','😀','😂','🥰','😍','🤩','😜','🤔','😴','🥳','😇','🤠','👑','🔥','⭐','❤️','🌸','🦁','🐯','🐼','🦊','🐸','⚽','🎮','🎧','🚀','💎','🌙'].forEach(function(e){
-    var b = document.createElement('button');
-    b.className = 'emojiPick';
-    b.textContent = e;
-    b.onclick = function(){
-      db.ref('users/' + me + '/emoji').set(e).then(function(){
-        alert('✅ Emoji saved: ' + e);
-      });
-    };
-    grid.appendChild(b);
-  });
-
   var bioBox = document.createElement('textarea');
   bioBox.id = 'myBio';
   bioBox.rows = 3;
@@ -131,8 +149,6 @@
   };
   var body = document.querySelector('.profileBody');
   var themeBtn = document.getElementById('themeBtn2');
-  body.insertBefore(pickTitle, themeBtn);
-  body.insertBefore(grid, themeBtn);
   body.insertBefore(bioBox, themeBtn);
   body.insertBefore(saveBtn, themeBtn);
 
