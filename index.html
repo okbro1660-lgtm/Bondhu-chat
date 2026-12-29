@@ -71,6 +71,16 @@ header button{background:#fff;color:#7c3aed;padding:8px 12px}
 .profileStatus{color:#22c55e;font-size:16px}
 .profileBtn{width:100%;max-width:320px;margin-top:14px}
 .logoutBtn{background:#e53935}
+.adminBody{flex:1;overflow-y:auto;padding:16px 18px}
+.adminUser{border-bottom:1px solid #eee;padding:14px 0}
+.adminName{font-size:18px;font-weight:bold}
+.adminBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.adminBtns button{padding:9px 13px;font-size:14px}
+.banBtn{background:#f59e0b}
+.delBtn{background:#e53935}
+.passBtn{background:#2196f3}
+#announceBox{display:flex;gap:8px;margin-bottom:8px}
+#announceBox input{margin:0}
 body.dark{background:#000}
 body.dark .card{background:#1a1a1a;color:#fff}
 body.dark input{background:#2a2a2a;color:#fff;border-color:#444}
@@ -88,6 +98,7 @@ body.dark .bubble{background:#1f2c34;color:#fff}
 body.dark .bubble.mine{background:#4c1d95;color:#fff}
 body.dark .meta{color:#bbb}
 body.dark #sendBox{background:#1a1a1a}
+body.dark .adminUser{border-bottom-color:#2a2a2a}
 #infoBtn{position:fixed;right:16px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:30px;font-weight:bold;display:none;justify-content:center;align-items:center;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:999;border:3px solid #fff}
 #infoBox{display:none;position:fixed;inset:0;background:#000a;z-index:1000;justify-content:center;align-items:center;padding:18px}
 #infoCard{background:#fff;color:#222;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;border-radius:24px;padding:26px;text-align:center}
@@ -119,6 +130,7 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
       <span class="menuWrap">
         <button class="iconBtn" onclick="toggleMenu(event)">⋮</button>
         <span id="topMenu">
+          <button id="adminItem" onclick="closeMenu();openAdmin()" style="display:none">👑 Admin Panel</button>
           <button id="installItem" onclick="installApp()">📲 Install App</button>
           <button id="menuThemeBtn" onclick="toggleTheme();closeMenu()">🌙 Dark Mode</button>
           <button onclick="closeMenu();logout()">🚪 Logout</button>
@@ -146,6 +158,16 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
     <div class="profileStatus">🟢 Online</div>
     <button class="profileBtn" id="themeBtn2" onclick="toggleTheme()">🌙 Dark Mode</button>
     <button class="profileBtn logoutBtn" onclick="logout()">Logout</button>
+  </div>
+</div>
+<div class="page" id="adminPage">
+  <header><span><button onclick="closeAdmin()">⬅</button> 👑 Admin Panel</span></header>
+  <div class="adminBody">
+    <div id="announceBox">
+      <input id="announceText" placeholder="Announcement for everyone...">
+      <button onclick="sendAnnouncement()">Send</button>
+    </div>
+    <div id="adminList"></div>
   </div>
 </div><div class="page" id="chatPage">
   <header>
@@ -180,7 +202,7 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
   <div id="infoCard">
     <div style="font-size:54px">💬</div>
     <h2>Bondhu <span>Chat</span></h2>
-    <div>Version 2.0</div>
+    <div>Version 2.1</div>
     <div class="devName">Developer: MR JUNAET</div>
     <div class="infoList">
       💬 Live Chat<br>
@@ -193,7 +215,8 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
       🔍 Search<br>
       🌙 Dark Mode<br>
       👤 My Profile<br>
-      📲 Install App
+      📲 Install App<br>
+      👑 Admin Panel
     </div>
     <div>Made for easy chat and calls with friends.</div>
     <button class="infoClose" onclick="closeInfo()">Close</button>
@@ -213,6 +236,7 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 const $ = id => document.getElementById(id);
+const ADMIN = 'MR_JUNAET';
 let me = localStorage.getItem('me') || '';
 let other = '';
 let msgRef = null, typingRef = null, typingTimer = null;
@@ -290,11 +314,17 @@ function login(){
   db.ref('users/' + n).once('value').then(s => {
     if(!s.exists()){ $('msg').textContent = 'No account, please sign up'; return; }
     if(s.val().pass !== p){ $('msg').textContent = 'Wrong password'; return; }
+    if(s.val().banned){ $('msg').textContent = 'This account is banned'; return; }
     me = n; enter();
   });
 }
 function logout(){
   if(!confirm('Logout?')) return;
+  db.ref('users/' + me + '/online').set(false);
+  localStorage.removeItem('me');
+  location.reload();
+}
+function forceLogout(){
   db.ref('users/' + me + '/online').set(false);
   localStorage.removeItem('me');
   location.reload();
@@ -320,10 +350,87 @@ function closeProfile(){
   $('usersPage').style.display = 'flex';
   showInfoBtn();
 }
+function openAdmin(){
+  if(me !== ADMIN) return;
+  hideInfoBtn();
+  $('usersPage').style.display = 'none';
+  $('adminPage').style.display = 'flex';
+  loadAdminList();
+}
+function closeAdmin(){
+  $('adminPage').style.display = 'none';
+  $('usersPage').style.display = 'flex';
+  showInfoBtn();
+}
+function loadAdminList(){
+  db.ref('users').once('value').then(s => {
+    const list = $('adminList');
+    list.innerHTML = '';
+    s.forEach(c => {
+      const u = c.val() || {};
+      const name = c.key;
+      const div = document.createElement('div');
+      div.className = 'adminUser';
+      const title = document.createElement('div');
+      title.className = 'adminName';
+      title.textContent = (name === ADMIN ? '👑 ' : '') + name + (u.online ? ' 🟢' : ' ⚪') + (u.banned ? ' 🚫 Banned' : '');
+      div.appendChild(title);
+      if(name !== ADMIN){
+        const btns = document.createElement('div');
+        btns.className = 'adminBtns';
+        const banBtn = document.createElement('button');
+        banBtn.className = 'banBtn';
+        banBtn.textContent = u.banned ? '✅ Unban' : '🚫 Ban';
+        banBtn.onclick = () => {
+          db.ref('users/' + name + '/banned').set(!u.banned).then(loadAdminList);
+        };
+        const passBtn = document.createElement('button');
+        passBtn.className = 'passBtn';
+        passBtn.textContent = '🔑 Password';
+        passBtn.onclick = () => {
+          const np = prompt('New password for ' + name);
+          if(np) db.ref('users/' + name + '/pass').set(np).then(() => alert('Password changed'));
+        };
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delBtn';
+        delBtn.textContent = '🗑 Delete';
+        delBtn.onclick = () => {
+          if(confirm('Delete ' + name + ' forever?')){
+            db.ref('users/' + name).remove().then(loadAdminList);
+          }
+        };
+        btns.appendChild(banBtn);
+        btns.appendChild(passBtn);
+        btns.appendChild(delBtn);
+        div.appendChild(btns);
+      }
+      list.appendChild(div);
+    });
+  });
+}
+function sendAnnouncement(){
+  const t = $('announceText').value.trim();
+  if(!t) return;
+  $('announceText').value = '';
+  db.ref('announcements').push({from: me, text: t, time: Date.now()})
+    .then(() => alert('Announcement sent'));
+}
+function listenAnnouncements(){
+  db.ref('announcements').limitToLast(1).on('value', s => {
+    s.forEach(c => {
+      const v = c.val();
+      if(!v) return;
+      if(localStorage.getItem('lastAnn') === c.key) return;
+      localStorage.setItem('lastAnn', c.key);
+      if(v.from !== me) alert('📢 ' + v.text);
+    });
+  });
+}
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
+  $('adminItem').style.display = me === ADMIN ? 'block' : 'none';
   showInfoBtn();
   $('myName').textContent = me;
   $('myLetter').textContent = me.charAt(0).toUpperCase();
@@ -332,8 +439,14 @@ function enter(){
   const onlineRef = db.ref('users/' + me + '/online');
   onlineRef.onDisconnect().set(false);
   onlineRef.set(true);
+  if(me !== ADMIN){
+    db.ref('users/' + me + '/banned').on('value', s => {
+      if(s.val()){ alert('This account is banned'); forceLogout(); }
+    });
+  }
   listenUsers();
   listenCalls();
+  listenAnnouncements();
 }
 function roomIdWith(name){ return [me, name].sort().join('_'); }
 function formatTime(t){
@@ -373,10 +486,10 @@ function listenUsers(){
       mid.className = 'mid';
       const name = document.createElement('div');
       name.className = 'uName';
-      name.textContent = c.key;
+      name.textContent = (c.key === ADMIN ? '👑 ' : '') + c.key;
       const last = document.createElement('div');
       last.className = 'lastMsg';
-      last.textContent = u.online ? 'Online' : 'Offline';
+      last.textContent = u.banned ? '🚫 Banned' : (u.online ? 'Online' : 'Offline');
       mid.appendChild(name);
       mid.appendChild(last);
       const right = document.createElement('div');
@@ -416,8 +529,9 @@ function openChat(name){
   closeMenu();
   $('usersPage').style.display = 'none';
   $('profilePage').style.display = 'none';
+  $('adminPage').style.display = 'none';
   $('chatPage').style.display = 'flex';
-  $('chatWith').textContent = other;
+  $('chatWith').textContent = (other === ADMIN ? '👑 ' : '') + other;
   $('typingText').textContent = '';
   db.ref('chats/' + roomId() + '/unread/' + me).set(0);
   if(msgRef) msgRef.off();
