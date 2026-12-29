@@ -27,8 +27,8 @@ header button{background:#fff;color:#0b6b5d;padding:8px 14px}
 
 <div class="card" id="loginPage">
   <h1>💬 Bondhu Chat</h1>
-  <input id="name" placeholder="তোমার নাম">
-  <input id="pass" type="password" placeholder="পাসওয়ার্ড">
+  <input id="uname" placeholder="তোমার নাম">
+  <input id="upass" type="password" placeholder="পাসওয়ার্ড">
   <p id="msg"></p>
   <div class="btns">
     <button onclick="login()">লগইন</button>
@@ -49,6 +49,15 @@ header button{background:#fff;color:#0b6b5d;padding:8px 14px}
 </div>
 
 <script>
+const unameEl = document.getElementById('uname');
+const upassEl = document.getElementById('upass');
+const msgEl = document.getElementById('msg');
+const loginPageEl = document.getElementById('loginPage');
+const chatEl = document.getElementById('chat');
+const whoEl = document.getElementById('who');
+const messagesEl = document.getElementById('messages');
+const textEl = document.getElementById('text');
+
 let me = localStorage.getItem('me');
 let users = JSON.parse(localStorage.getItem('users') || '{}');
 let msgs = JSON.parse(localStorage.getItem('msgs') || '[]');
@@ -58,23 +67,23 @@ function save(){
   localStorage.setItem('msgs', JSON.stringify(msgs));
 }
 function signup(){
-  let n = name.value.trim(), p = pass.value;
-  if(!n || p.length < 4){ msg.textContent = 'নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
-  if(users[n]){ msg.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+  let n = unameEl.value.trim(), p = upassEl.value;
+  if(!n || p.length < 4){ msgEl.textContent = 'নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
+  if(users[n]){ msgEl.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
   users[n] = p; save();
   enter(n);
 }
 function login(){
-  let n = name.value.trim(), p = pass.value;
-  if(users[n] !== p){ msg.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return; }
+  let n = unameEl.value.trim(), p = upassEl.value;
+  if(users[n] !== p){ msgEl.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return; }
   enter(n);
 }
 function enter(n){
   me = n;
   localStorage.setItem('me', n);
-  loginPage.style.display = 'none';
-  chat.style.display = 'flex';
-  who.textContent = '💬 ' + n;
+  loginPageEl.style.display = 'none';
+  chatEl.style.display = 'flex';
+  whoEl.textContent = '💬 ' + n;
   draw();
 }
 function logout(){
@@ -82,16 +91,16 @@ function logout(){
   location.reload();
 }
 function send(){
-  let t = text.value.trim();
+  let t = textEl.value.trim();
   if(!t) return;
   msgs.push({from: me, text: t});
-  save(); text.value = ''; draw();
+  save(); textEl.value = ''; draw();
 }
 function draw(){
-  messages.innerHTML = msgs.map(m =>
+  messagesEl.innerHTML = msgs.map(m =>
     `<div class="bubble"><small>${m.from}</small>${m.text}</div>`
   ).join('');
-  messages.scrollTop = messages.scrollHeight;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 if(me) enter(me);
 </script>
