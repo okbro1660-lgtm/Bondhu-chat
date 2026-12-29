@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,70 +16,48 @@ button{padding:14px 20px;border:0;border-radius:12px;background:#0b6b5d;color:#f
 #chat{display:none;height:100vh;width:100%;max-width:520px;background:#ece5dd;flex-direction:column}
 header{background:#0b6b5d;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:8px}
 header button{background:#fff;color:#0b6b5d;padding:8px 12px}
-#meBox{display:flex;align-items:center;gap:10px;cursor:pointer}
-.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}
-.avatarSmall{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#ccc;flex-shrink:0}
 #callBar{display:none;background:#123c35;color:#fff;padding:14px;text-align:center}
 #callBar button{margin:6px}
 #acceptBtn{background:#25d366}
 #hangBtn{background:#e53935}
 #messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.row{display:flex;gap:6px;align-items:flex-end;align-self:flex-start;max-width:85%}
-.row.mine{align-self:flex-end;flex-direction:row-reverse}
-.bubble{background:#fff;padding:10px 14px;border-radius:14px;word-wrap:break-word}
-.row.mine .bubble{background:#d9fdd3}
+.bubble{background:#fff;padding:10px 14px;border-radius:14px;word-wrap:break-word;align-self:flex-start;max-width:85%;flex-shrink:0}
+.bubble.mine{background:#d9fdd3;align-self:flex-end}
 .bubble small{display:block;color:#0b6b5d;font-weight:bold;font-size:12px}
 #sendBox{display:flex;gap:8px;padding:12px;background:#f0f0f0}
 #sendBox input{margin:0}
-#profilePage{display:none;position:fixed;inset:0;background:#0008;justify-content:center;align-items:center;z-index:10}
-#profileCard{background:#fff;width:90%;max-width:360px;border-radius:24px;padding:28px;text-align:center}
-#bigPhoto{width:140px;height:140px;border-radius:50%;object-fit:cover;background:#ddd}
 </style>
 </head>
 <body>
 
 <div class="card" id="loginPage">
   <h1>💬 Bondhu Chat</h1>
-  <input id="uname" placeholder="তোমার নাম">
-  <input id="upass" type="password" placeholder="পাসওয়ার্ড">
+  <input id="uname" placeholder="Your name">
+  <input id="upass" type="password" placeholder="Password">
   <p id="msg"></p>
   <div class="btns">
-    <button onclick="login()">লগইন</button>
-    <button onclick="signup()">নতুন অ্যাকাউন্ট</button>
+    <button onclick="login()">Login</button>
+    <button onclick="signup()">Sign Up</button>
   </div>
 </div>
 
 <div id="chat">
   <header>
-    <span id="meBox" onclick="openProfile()">
-      <img id="myAvatar" class="avatar">
-      <span id="who"></span>
-    </span>
+    <span id="who"></span>
     <span>
-      <button onclick="startCall()">📞 কল</button>
-      <button onclick="logout()">বের হও</button>
+      <button onclick="startCall()">📞 Call</button>
+      <button onclick="logout()">Logout</button>
     </span>
   </header>
   <div id="callBar">
     <div id="callText"></div>
-    <button id="acceptBtn" onclick="acceptCall()" style="display:none">✅ ধরো</button>
-    <button id="hangBtn" onclick="hangUp()">❌ কেটে দাও</button>
+    <button id="acceptBtn" onclick="acceptCall()" style="display:none">✅ Answer</button>
+    <button id="hangBtn" onclick="hangUp()">❌ Hang Up</button>
   </div>
   <div id="messages"></div>
   <div id="sendBox">
-    <input id="text" placeholder="মেসেজ লেখো..." onkeydown="if(event.key=='Enter')send()">
-    <button onclick="send()">পাঠাও</button>
-  </div>
-</div>
-
-<div id="profilePage">
-  <div id="profileCard">
-    <h2>আমার প্রোফাইল</h2>
-    <img id="bigPhoto"><br><br>
-    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="uploadPhoto(event)">
-    <button onclick="document.getElementById('photoInput').click()">📷 ছবি বদলাও</button>
-    <p id="profileMsg"></p>
-    <button onclick="closeProfile()" style="background:#888">বন্ধ করো</button>
+    <input id="text" placeholder="Type a message..." onkeydown="if(event.key=='Enter')send()">
+    <button onclick="send()">Send</button>
   </div>
 </div>
 <audio id="remoteAudio" autoplay></audio>
@@ -98,24 +76,21 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 const $ = id => document.getElementById(id);
-const DEFAULT_PHOTO = 'data:image/svg+xml;utf8,[STRIPPED]';
 let me = localStorage.getItem('me') || '';
-let photos = {};
-let allMessages = [];
 
 function signup(){
   const n = $('uname').value.trim(), p = $('upass').value;
-  if(!n || !p){ $('msg').textContent = 'নাম আর পাসওয়ার্ড দাও'; return; }
+  if(!n || !p){ $('msg').textContent = 'Enter name and password'; return; }
   db.ref('users/' + n).once('value').then(s => {
-    if(s.exists()){ $('msg').textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+    if(s.exists()){ $('msg').textContent = 'Account exists, please login'; return; }
     db.ref('users/' + n).set({pass:p}).then(() => { me = n; enter(); });
   });
 }
 function login(){
   const n = $('uname').value.trim(), p = $('upass').value;
   db.ref('users/' + n).once('value').then(s => {
-    if(!s.exists()){ $('msg').textContent = 'অ্যাকাউন্ট নেই, নতুন অ্যাকাউন্ট বানাও'; return; }
-    if(s.val().pass !== p){ $('msg').textContent = 'পাসওয়ার্ড ভুল'; return; }
+    if(!s.exists()){ $('msg').textContent = 'No account, please sign up'; return; }
+    if(s.val().pass !== p){ $('msg').textContent = 'Wrong password'; return; }
     me = n; enter();
   });
 }
@@ -126,51 +101,28 @@ function enter(){
   $('loginPage').style.display = 'none';
   $('chat').style.display = 'flex';
   $('who').textContent = me;
-  listenUsers();
   listenMessages();
   listenCalls();
 }
-
-function listenUsers(){
-  db.ref('users').on('value', s => {
-    photos = {};
-    s.forEach(c => { if(c.val() && c.val().photo) photos[c.key] = c.val().photo; });
-    const mine = photos[me] || DEFAULT_PHOTO;
-    $('myAvatar').src = mine;
-    $('bigPhoto').src = mine;
-    drawMessages();
-  });
-}
 function listenMessages(){
   db.ref('messages').limitToLast(100).on('value', s => {
-    allMessages = [];
-    s.forEach(c => allMessages.push(c.val()));
-    drawMessages();
+    const box = $('messages');
+    box.innerHTML = '';
+    s.forEach(c => {
+      const m = c.val();
+      if(!m) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble' + (m.from === me ? ' mine' : '');
+      const name = document.createElement('small');
+      name.textContent = m.from || '';
+      const txt = document.createElement('span');
+      txt.textContent = m.text || '';
+      bubble.appendChild(name);
+      bubble.appendChild(txt);
+      box.appendChild(bubble);
+    });
+    box.scrollTop = box.scrollHeight;
   });
-}
-function drawMessages(){
-  const box = $('messages');
-  box.innerHTML = '';
-  allMessages.forEach(m => {
-    if(!m) return;
-    const row = document.createElement('div');
-    row.className = 'row' + (m.from === me ? ' mine' : '');
-    const img = document.createElement('img');
-    img.className = 'avatarSmall';
-    img.src = photos[m.from] || DEFAULT_PHOTO;
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    const name = document.createElement('small');
-    name.textContent = m.from || '';
-    const txt = document.createElement('span');
-    txt.textContent = m.text || '';
-    bubble.appendChild(name);
-    bubble.appendChild(txt);
-    row.appendChild(img);
-    row.appendChild(bubble);
-    box.appendChild(row);
-  });
-  box.scrollTop = box.scrollHeight;
 }
 function send(){
   const t = $('text').value.trim();
@@ -179,28 +131,7 @@ function send(){
   db.ref('messages').push({from: me, text: t, time: Date.now()});
 }
 
-function openProfile(){ $('profilePage').style.display = 'flex'; }
-function closeProfile(){ $('profilePage').style.display = 'none'; }
-function uploadPhoto(e){
-  const file = e.target.files[0];
-  if(!file) return;
-  $('profileMsg').textContent = 'ছবি সেভ হচ্ছে...';
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    c.width = 200; c.height = 200;
-    const ctx = c.getContext('2d');
-    const s = Math.min(img.width, img.height);
-    ctx.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 200, 200);
-    const data = c.toDataURL('image/jpeg', 0.7);
-    db.ref('users/' + me + '/photo').set(data).then(() => {
-      $('profileMsg').textContent = '✅ ছবি সেভ হয়েছে';
-    });
-  };
-  img.src = URL.createObjectURL(file);
-}
-
-/* ===== কল ===== */
+/* ===== Call ===== */
 let pc = null, localStream = null, callId = null, isCaller = false;
 const servers = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 
@@ -220,7 +151,7 @@ function makePC(){
 }
 async function startCall(){
   try{ await getMic(); }
-  catch(e){ alert('মাইকের অনুমতি দাও'); return; }
+  catch(e){ alert('Please allow microphone'); return; }
   isCaller = true;
   const ref = db.ref('calls').push();
   callId = ref.key;
@@ -228,17 +159,17 @@ async function startCall(){
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   await ref.set({from: me, offer: {type: offer.type, sdp: offer.sdp}, time: Date.now()});
-  showCallBar('📞 কল যাচ্ছে... অপেক্ষা করো', false);
+  showCallBar('📞 Calling... please wait', false);
   ref.child('answer').on('value', async s => {
     if(s.exists() && pc && !pc.currentRemoteDescription){
       await pc.setRemoteDescription(new RTCSessionDescription(s.val()));
-      showCallBar('✅ কথা হচ্ছে', false);
+      showCallBar('✅ Connected', false);
     }
   });
   ref.child('calleeCandidates').on('child_added', s => {
     if(pc) pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
   });
-  ref.child('ended').on('value', s => { if(s.exists()) endLocal('কল শেষ'); });
+  ref.child('ended').on('value', s => { if(s.exists()) endLocal('Call ended'); });
 }
 function listenCalls(){
   db.ref('calls').limitToLast(1).on('child_added', s => {
@@ -247,12 +178,12 @@ function listenCalls(){
     if(Date.now() - c.time > 60000) return;
     callId = s.key;
     window.pendingOffer = c.offer;
-    showCallBar('📞 ' + c.from + ' কল দিচ্ছে', true);
+    showCallBar('📞 ' + c.from + ' is calling', true);
   });
 }
 async function acceptCall(){
   try{ await getMic(); }
-  catch(e){ alert('মাইকের অনুমতি দাও'); return; }
+  catch(e){ alert('Please allow microphone'); return; }
   isCaller = false;
   makePC();
   await pc.setRemoteDescription(new RTCSessionDescription(window.pendingOffer));
@@ -262,8 +193,8 @@ async function acceptCall(){
   db.ref('calls/' + callId + '/callerCandidates').on('child_added', s => {
     if(pc) pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
   });
-  db.ref('calls/' + callId + '/ended').on('value', s => { if(s.exists()) endLocal('কল শেষ'); });
-  showCallBar('✅ কথা হচ্ছে', false);
+  db.ref('calls/' + callId + '/ended').on('value', s => { if(s.exists()) endLocal('Call ended'); });
+  showCallBar('✅ Connected', false);
 }
 function showCallBar(text, showAccept){
   $('callBar').style.display = 'block';
@@ -272,7 +203,7 @@ function showCallBar(text, showAccept){
 }
 function hangUp(){
   if(callId) db.ref('calls/' + callId + '/ended').set(true);
-  endLocal('কল শেষ');
+  endLocal('Call ended');
 }
 function endLocal(text){
   if(pc){ pc.close(); pc = null; }
