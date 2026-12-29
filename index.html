@@ -174,8 +174,12 @@ function send(){
 }
 
 /* ===== Call ===== */
-let pc = null, localStream = null, callId = null, isCaller = false;
-const servers = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+let pc = null, localStream = null, callId = null, isCaller = false, ringingId = '';
+const servers = {iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'}
+]};
 
 async function getMic(){
   localStream = await navigator.mediaDevices.getUserMedia({audio:true});
@@ -215,14 +219,18 @@ async function startCall(){
   ref.child('ended').on('value', s => { if(s.exists()) endLocal('Call ended'); });
 }
 function listenCalls(){
-  db.ref('calls').limitToLast(1).on('child_added', s => {
-    const c = s.val();
-    if(!c || c.to !== me || c.answer || c.ended) return;
-    if(Date.now() - c.time > 60000) return;
-    callId = s.key;
-    window.pendingOffer = c.offer;
-    if(other !== c.from) openChat(c.from);
-    showCallBar('📞 ' + c.from + ' is calling', true);
+  db.ref('calls').limitToLast(5).on('value', s => {
+    s.forEach(c => {
+      const v = c.val();
+      if(!v || v.to !== me || v.answer || v.ended) return;
+      if(Date.now() - v.time > 120000) return;
+      if(ringingId === c.key) return;
+      ringingId = c.key;
+      callId = c.key;
+      window.pendingOffer = v.offer;
+      if(other !== v.from) openChat(v.from);
+      showCallBar('📞 ' + v.from + ' is calling', true);
+    });
   });
 }
 async function acceptCall(){
@@ -255,6 +263,7 @@ function endLocal(text){
   showCallBar(text, false);
   setTimeout(() => { $('callBar').style.display = 'none'; }, 2000);
   callId = null;
+  ringingId = '';
 }
 
 if(me) enter();
