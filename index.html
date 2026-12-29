@@ -98,173 +98,191 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 const $ = id => document.getElementById(id);
-const DEFAULT_PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#0b6b5d"/><circle cx="50" cy="38" r="18" fill="#fff"/><ellipse cx="50" cy="82" rx="28" ry="20" fill="#fff"/></svg>');
-let me = localStorage.getItem('me');
+const DEFAULT_PHOTO = 'data:image/svg+xml;utf8,[STRIPPED]';
+let me = localStorage.getItem('me') || '';
 let photos = {};
 let allMessages = [];
 
-function clean(s){ return s.replace(/[.#$\[\]\/]/g,''); }
-function esc(s){ let d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
-
-async function signup(){
-  let n=clean($('uname').value.trim()), p=$('upass').value;
-  if(!n||p.length<4){ $('msg').textContent='নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
-  $('msg').textContent='একটু অপেক্ষা করো...';
-  let snap=await db.ref('users/'+n).once('value');
-  if(snap.exists()){ $('msg').textContent='এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
-  await db.ref('users/'+n).set({pass:p});
-  enter(n);
-}
-async function login(){
-  let n=clean($('uname').value.trim()), p=$('upass').value;
-  $('msg').textContent='একটু অপেক্ষা করো...';
-  let snap=await db.ref('users/'+n).once('value');
-  if(!snap.exists()||snap.val().pass!==p){
-    $('msg').textContent='নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return;
-  }
-  enter(n);
-}
-function enter(n){
-  me=n; localStorage.setItem('me',n);
-  $('loginPage').style.display='none';
-  $('chat').style.display='flex';
-  $('who').textContent=n;
-  $('myAvatar').src=DEFAULT_PHOTO;
-  db.ref('users').on('value',snap=>{
-    photos={};
-    snap.forEach(c=>{ if(c.val().photo) photos[c.key]=c.val().photo; });
-    $('myAvatar').src=photos[me]||DEFAULT_PHOTO;
-    $('bigPhoto').src=photos[me]||DEFAULT_PHOTO;
-    drawMessages();
+function signup(){
+  const n = $('uname').value.trim(), p = $('upass').value;
+  if(!n || !p){ $('msg').textContent = 'নাম আর পাসওয়ার্ড দাও'; return; }
+  db.ref('users/' + n).once('value').then(s => {
+    if(s.exists()){ $('msg').textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+    db.ref('users/' + n).set({pass:p}).then(() => { me = n; enter(); });
   });
-  db.ref('messages').limitToLast(100).on('value',snap=>{
-    allMessages=[];
-    snap.forEach(c=>allMessages.push(c.val()));
-    drawMessages();
-  });
-  listenCall();
 }
-function drawMessages(){
-  let html='';
-  allMessages.forEach(m=>{
-    let photo=photos[m.from]||DEFAULT_PHOTO;
-    html+=`<div class="row ${m.from===me?'mine':''}"><img class="avatarSmall" src="${photo}"><div class="bubble"><small>${esc(m.from)}</small>${esc(m.text)}</div></div>`;
+function login(){
+  const n = $('uname').value.trim(), p = $('upass').value;
+  db.ref('users/' + n).once('value').then(s => {
+    if(!s.exists()){ $('msg').textContent = 'অ্যাকাউন্ট নেই, নতুন অ্যাকাউন্ট বানাও'; return; }
+    if(s.val().pass !== p){ $('msg').textContent = 'পাসওয়ার্ড ভুল'; return; }
+    me = n; enter();
   });
-  $('messages').innerHTML=html;
-  $('messages').scrollTop=$('messages').scrollHeight;
 }
 function logout(){ localStorage.removeItem('me'); location.reload(); }
-function send(){
-  let t=$('text').value.trim(); if(!t) return;
-  db.ref('messages').push({from:me,text:t,time:Date.now()});
-  $('text').value='';
+
+function enter(){
+  localStorage.setItem('me', me);
+  $('loginPage').style.display = 'none';
+  $('chat').style.display = 'flex';
+  $('who').textContent = me;
+  listenUsers();
+  listenMessages();
+  listenCalls();
 }
 
-/* ===== প্রোফাইল ছবি ===== */
-function openProfile(){
-  $('bigPhoto').src=photos[me]||DEFAULT_PHOTO;
-  $('profileMsg').textContent='';
-  $('profilePage').style.display='flex';
+function listenUsers(){
+  db.ref('users').on('value', s => {
+    photos = {};
+    s.forEach(c => { if(c.val() && c.val().photo) photos[c.key] = c.val().photo; });
+    const mine = photos[me] || DEFAULT_PHOTO;
+    $('myAvatar').src = mine;
+    $('bigPhoto').src = mine;
+    drawMessages();
+  });
 }
-function closeProfile(){ $('profilePage').style.display='none'; }
+function listenMessages(){
+  db.ref('messages').limitToLast(100).on('value', s => {
+    allMessages = [];
+    s.forEach(c => allMessages.push(c.val()));
+    drawMessages();
+  });
+}
+function drawMessages(){
+  const box = $('messages');
+  box.innerHTML = '';
+  allMessages.forEach(m => {
+    if(!m) return;
+    const row = document.createElement('div');
+    row.className = 'row' + (m.from === me ? ' mine' : '');
+    const img = document.createElement('img');
+    img.className = 'avatarSmall';
+    img.src = photos[m.from] || DEFAULT_PHOTO;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    const name = document.createElement('small');
+    name.textContent = m.from || '';
+    const txt = document.createElement('span');
+    txt.textContent = m.text || '';
+    bubble.appendChild(name);
+    bubble.appendChild(txt);
+    row.appendChild(img);
+    row.appendChild(bubble);
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+function send(){
+  const t = $('text').value.trim();
+  if(!t) return;
+  $('text').value = '';
+  db.ref('messages').push({from: me, text: t, time: Date.now()});
+}
+
+function openProfile(){ $('profilePage').style.display = 'flex'; }
+function closeProfile(){ $('profilePage').style.display = 'none'; }
 function uploadPhoto(e){
-  let file=e.target.files[0];
+  const file = e.target.files[0];
   if(!file) return;
-  $('profileMsg').textContent='ছবি সেভ হচ্ছে...';
-  let img=new Image();
-  img.onload=async ()=>{
-    let size=Math.min(img.width,img.height);
-    let canvas=document.createElement('canvas');
-    canvas.width=200; canvas.height=200;
-    let ctx=canvas.getContext('2d');
-    ctx.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,200,200);
-    let data=canvas.toDataURL('image/jpeg',0.7);
-    await db.ref('users/'+me+'/photo').set(data);
-    $('profileMsg').textContent='✅ ছবি সেভ হয়েছে!';
+  $('profileMsg').textContent = 'ছবি সেভ হচ্ছে...';
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = 200; c.height = 200;
+    const ctx = c.getContext('2d');
+    const s = Math.min(img.width, img.height);
+    ctx.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 200, 200);
+    const data = c.toDataURL('image/jpeg', 0.7);
+    db.ref('users/' + me + '/photo').set(data).then(() => {
+      $('profileMsg').textContent = '✅ ছবি সেভ হয়েছে';
+    });
   };
-  img.src=URL.createObjectURL(file);
+  img.src = URL.createObjectURL(file);
 }
 
 /* ===== কল ===== */
-let pc=null, localStream=null, incomingOffer=null, callId=null;
-const servers={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+let pc = null, localStream = null, callId = null, isCaller = false;
+const servers = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 
 async function getMic(){
-  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  localStream = await navigator.mediaDevices.getUserMedia({audio:true});
 }
 function makePC(){
-  pc=new RTCPeerConnection(servers);
-  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
-  pc.ontrack=e=>{ $('remoteAudio').srcObject=e.streams[0]; };
-}
-function showCall(text,showAccept){
-  $('callBar').style.display='block';
-  $('callText').textContent=text;
-  $('acceptBtn').style.display=showAccept?'inline-block':'none';
+  pc = new RTCPeerConnection(servers);
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = e => { $('remoteAudio').srcObject = e.streams[0]; };
+  pc.onicecandidate = e => {
+    if(e.candidate && callId){
+      db.ref('calls/' + callId + '/' + (isCaller ? 'callerCandidates' : 'calleeCandidates'))
+        .push(e.candidate.toJSON());
+    }
+  };
 }
 async function startCall(){
-  try{
-    await getMic();
-    callId=Date.now().toString();
-    makePC();
-    pc.onicecandidate=e=>{
-      if(e.candidate) db.ref('calls/'+callId+'/callerCandidates').push(e.candidate.toJSON());
-    };
-    let offer=await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await db.ref('calls/'+callId).set({from:me,offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
-    showCall('📞 কল যাচ্ছে... বন্ধু ধরলে কথা হবে',false);
-    db.ref('calls/'+callId+'/answer').on('value',async snap=>{
-      if(snap.exists()&&pc&&!pc.currentRemoteDescription){
-        await pc.setRemoteDescription(new RTCSessionDescription(snap.val()));
-        showCall('🟢 কথা হচ্ছে',false);
-      }
-    });
-    db.ref('calls/'+callId+'/calleeCandidates').on('child_added',snap=>{
-      if(pc) pc.addIceCandidate(new RTCIceCandidate(snap.val())).catch(()=>{});
-    });
-  }catch(e){ alert('মাইক চালু করা যায়নি। ব্রাউজারে মাইকের অনুমতি দাও।'); }
-}
-function listenCall(){
-  db.ref('calls').limitToLast(1).on('child_added',snap=>{
-    let c=snap.val();
-    if(!c||c.from===me||c.answer) return;
-    if(Date.now()-c.time>60000) return;
-    callId=snap.key; incomingOffer=c.offer;
-    showCall('📞 '+c.from+' কল করছে!',true);
-    if(navigator.vibrate) navigator.vibrate([300,200,300]);
+  try{ await getMic(); }
+  catch(e){ alert('মাইকের অনুমতি দাও'); return; }
+  isCaller = true;
+  const ref = db.ref('calls').push();
+  callId = ref.key;
+  makePC();
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await ref.set({from: me, offer: {type: offer.type, sdp: offer.sdp}, time: Date.now()});
+  showCallBar('📞 কল যাচ্ছে... অপেক্ষা করো', false);
+  ref.child('answer').on('value', async s => {
+    if(s.exists() && pc && !pc.currentRemoteDescription){
+      await pc.setRemoteDescription(new RTCSessionDescription(s.val()));
+      showCallBar('✅ কথা হচ্ছে', false);
+    }
   });
-  db.ref('calls').on('child_removed',()=>{
-    if(pc) endLocal();
+  ref.child('calleeCandidates').on('child_added', s => {
+    if(pc) pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+  ref.child('ended').on('value', s => { if(s.exists()) endLocal('কল শেষ'); });
+}
+function listenCalls(){
+  db.ref('calls').limitToLast(1).on('child_added', s => {
+    const c = s.val();
+    if(!c || c.from === me || c.answer || c.ended) return;
+    if(Date.now() - c.time > 60000) return;
+    callId = s.key;
+    window.pendingOffer = c.offer;
+    showCallBar('📞 ' + c.from + ' কল দিচ্ছে', true);
   });
 }
 async function acceptCall(){
-  try{
-    await getMic();
-    makePC();
-    pc.onicecandidate=e=>{
-      if(e.candidate) db.ref('calls/'+callId+'/calleeCandidates').push(e.candidate.toJSON());
-    };
-    await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
-    let answer=await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await db.ref('calls/'+callId+'/answer').set({type:answer.type,sdp:answer.sdp});
-    db.ref('calls/'+callId+'/callerCandidates').on('child_added',snap=>{
-      if(pc) pc.addIceCandidate(new RTCIceCandidate(snap.val())).catch(()=>{});
-    });
-    showCall('🟢 কথা হচ্ছে',false);
-  }catch(e){ alert('মাইক চালু করা যায়নি। ব্রাউজারে মাইকের অনুমতি দাও।'); }
+  try{ await getMic(); }
+  catch(e){ alert('মাইকের অনুমতি দাও'); return; }
+  isCaller = false;
+  makePC();
+  await pc.setRemoteDescription(new RTCSessionDescription(window.pendingOffer));
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await db.ref('calls/' + callId + '/answer').set({type: answer.type, sdp: answer.sdp});
+  db.ref('calls/' + callId + '/callerCandidates').on('child_added', s => {
+    if(pc) pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(()=>{});
+  });
+  db.ref('calls/' + callId + '/ended').on('value', s => { if(s.exists()) endLocal('কল শেষ'); });
+  showCallBar('✅ কথা হচ্ছে', false);
 }
-function endLocal(){
-  if(pc){ pc.close(); pc=null; }
-  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
-  $('callBar').style.display='none';
+function showCallBar(text, showAccept){
+  $('callBar').style.display = 'block';
+  $('callText').textContent = text;
+  $('acceptBtn').style.display = showAccept ? 'inline-block' : 'none';
 }
-async function hangUp(){
-  if(callId) await db.ref('calls/'+callId).remove();
-  endLocal();
+function hangUp(){
+  if(callId) db.ref('calls/' + callId + '/ended').set(true);
+  endLocal('কল শেষ');
 }
-if(me) enter(me);
+function endLocal(text){
+  if(pc){ pc.close(); pc = null; }
+  if(localStream){ localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  showCallBar(text, false);
+  setTimeout(() => { $('callBar').style.display = 'none'; }, 2000);
+  callId = null;
+}
+
+if(me) enter();
 </script>
 </body>
 </html>
