@@ -22,6 +22,7 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
 .dot{width:13px;height:13px;border-radius:50%;background:#bbb;border:2px solid #fff;position:absolute;right:0;bottom:0}
 .dot.on{background:#25d366}
 .status{font-size:13px;color:#888}
+.badge{margin-left:auto;background:#e53935;color:#fff;min-width:26px;height:26px;border-radius:13px;display:none;justify-content:center;align-items:center;font-size:14px;font-weight:bold;padding:0 7px}
 #typingText{font-size:13px;color:#c8f7dc;display:block}
 #callBar{display:none;background:#123c35;color:#fff;padding:14px;text-align:center}
 #callBar button{margin:6px}
@@ -131,6 +132,9 @@ function enter(){
   listenUsers();
   listenCalls();
 }
+function roomIdWith(name){
+  return [me, name].sort().join('_');
+}
 function listenUsers(){
   db.ref('users').on('value', s => {
     const list = $('userList');
@@ -154,15 +158,23 @@ function listenUsers(){
       status.textContent = u.online ? 'Online' : 'Offline';
       box.appendChild(name);
       box.appendChild(status);
+      const badge = document.createElement('div');
+      badge.className = 'badge';
       row.appendChild(circle);
       row.appendChild(box);
+      row.appendChild(badge);
       row.onclick = () => openChat(c.key);
       list.appendChild(row);
+      db.ref('chats/' + roomIdWith(c.key) + '/unread/' + me).on('value', snap => {
+        const count = snap.val() || 0;
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'flex' : 'none';
+      });
     });
   });
 }
 function roomId(){
-  return [me, other].sort().join('_');
+  return roomIdWith(other);
 }
 function formatTime(t){
   if(!t) return '';
@@ -179,6 +191,7 @@ function openChat(name){
   $('chatPage').style.display = 'flex';
   $('chatWith').textContent = other;
   $('typingText').textContent = '';
+  db.ref('chats/' + roomId() + '/unread/' + me).set(0);
   if(msgRef) msgRef.off();
   msgRef = db.ref('chats/' + roomId() + '/messages').limitToLast(100);
   msgRef.on('value', s => {
@@ -208,6 +221,7 @@ function openChat(name){
       box.appendChild(bubble);
     });
     box.scrollTop = box.scrollHeight;
+    db.ref('chats/' + roomId() + '/unread/' + me).set(0);
   });
   if(typingRef) typingRef.off();
   typingRef = db.ref('chats/' + roomId() + '/typing/' + other);
@@ -237,6 +251,7 @@ function send(){
   $('text').value = '';
   db.ref('chats/' + roomId() + '/typing/' + me).set(false);
   db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now(), seen: false});
+  db.ref('chats/' + roomId() + '/unread/' + other).transaction(v => (v || 0) + 1);
 }
 
 /* ===== Call ===== */
