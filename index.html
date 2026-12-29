@@ -17,8 +17,9 @@ button{padding:14px 20px;border:0;border-radius:12px;background:#0b6b5d;color:#f
 header{background:#0b6b5d;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
 header button{background:#fff;color:#0b6b5d;padding:8px 14px}
 #messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.bubble{background:#d9fdd3;padding:10px 14px;border-radius:14px;max-width:75%;align-self:flex-end;word-wrap:break-word}
-.bubble small{display:block;color:#555;font-size:11px}
+.bubble{background:#fff;padding:10px 14px;border-radius:14px;max-width:75%;align-self:flex-start;word-wrap:break-word}
+.bubble.mine{background:#d9fdd3;align-self:flex-end}
+.bubble small{display:block;color:#0b6b5d;font-weight:bold;font-size:12px}
 #sendBox{display:flex;gap:8px;padding:12px;background:#f0f0f0}
 #sendBox input{margin:0}
 </style>
@@ -48,7 +49,20 @@ header button{background:#fff;color:#0b6b5d;padding:8px 14px}
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
+firebase.initializeApp({
+  apiKey: "AIzaSyDYNnNIEhGpDjeUm8a1-J9XOqviKla58BQ",
+  authDomain: "bondhu-chat-f5107.firebaseapp.com",
+  databaseURL: "https://bondhu-chat-f5107-default-rtdb.firebaseio.com",
+  projectId: "bondhu-chat-f5107",
+  storageBucket: "bondhu-chat-f5107.firebasestorage.app",
+  messagingSenderId: "370696081765",
+  appId: "1:370696081765:web:67fa1da0242d266da7d18c"
+});
+const db = firebase.database();
+
 const unameEl = document.getElementById('uname');
 const upassEl = document.getElementById('upass');
 const msgEl = document.getElementById('msg');
@@ -59,23 +73,32 @@ const messagesEl = document.getElementById('messages');
 const textEl = document.getElementById('text');
 
 let me = localStorage.getItem('me');
-let users = JSON.parse(localStorage.getItem('users') || '{}');
-let msgs = JSON.parse(localStorage.getItem('msgs') || '[]');
 
-function save(){
-  localStorage.setItem('users', JSON.stringify(users));
-  localStorage.setItem('msgs', JSON.stringify(msgs));
+function clean(s){
+  return s.replace(/[.#$\[\]\/]/g, '');
 }
-function signup(){
-  let n = unameEl.value.trim(), p = upassEl.value;
+function esc(s){
+  let d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+async function signup(){
+  let n = clean(unameEl.value.trim()), p = upassEl.value;
   if(!n || p.length < 4){ msgEl.textContent = 'নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
-  if(users[n]){ msgEl.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
-  users[n] = p; save();
+  msgEl.textContent = 'একটু অপেক্ষা করো...';
+  let snap = await db.ref('users/' + n).once('value');
+  if(snap.exists()){ msgEl.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+  await db.ref('users/' + n).set({pass: p});
   enter(n);
 }
-function login(){
-  let n = unameEl.value.trim(), p = upassEl.value;
-  if(users[n] !== p){ msgEl.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return; }
+async function login(){
+  let n = clean(unameEl.value.trim()), p = upassEl.value;
+  msgEl.textContent = 'একটু অপেক্ষা করো...';
+  let snap = await db.ref('users/' + n).once('value');
+  if(!snap.exists() || snap.val().pass !== p){
+    msgEl.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।';
+    return;
+  }
   enter(n);
 }
 function enter(n){
@@ -84,7 +107,15 @@ function enter(n){
   loginPageEl.style.display = 'none';
   chatEl.style.display = 'flex';
   whoEl.textContent = '💬 ' + n;
-  draw();
+  db.ref('messages').limitToLast(100).on('value', snap => {
+    let html = '';
+    snap.forEach(child => {
+      let m = child.val();
+      html += `<div class="bubble ${m.from === me ? 'mine' : ''}"><small>${esc(m.from)}</small>${esc(m.text)}</div>`;
+    });
+    messagesEl.innerHTML = html;
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  });
 }
 function logout(){
   localStorage.removeItem('me');
@@ -93,14 +124,8 @@ function logout(){
 function send(){
   let t = textEl.value.trim();
   if(!t) return;
-  msgs.push({from: me, text: t});
-  save(); textEl.value = ''; draw();
-}
-function draw(){
-  messagesEl.innerHTML = msgs.map(m =>
-    `<div class="bubble"><small>${m.from}</small>${m.text}</div>`
-  ).join('');
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  db.ref('messages').push({from: me, text: t, time: Date.now()});
+  textEl.value = '';
 }
 if(me) enter(me);
 </script>
