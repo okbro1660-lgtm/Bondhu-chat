@@ -197,18 +197,21 @@ function openChat(name){
   if(msgRef) msgRef.off();
   msgRef = db.ref('chats/' + roomId() + '/messages').limitToLast(100);
   msgRef.on('value', s => {
-    const box = $('messages');
-    box.innerHTML = '';
-    const shown = new Set();
+    const items = [];
+    const toMarkSeen = [];
     s.forEach(c => {
       const m = c.val();
       if(!m) return;
+      items.push(m);
+      if(m.from !== me && !m.seen) toMarkSeen.push(c.key);
+    });
+    const box = $('messages');
+    box.innerHTML = '';
+    const shown = new Set();
+    items.forEach(m => {
       const dupKey = m.from + '|' + m.text + '|' + Math.floor((m.time || 0) / 10000);
       if(shown.has(dupKey)) return;
       shown.add(dupKey);
-      if(m.from !== me && !m.seen){
-        db.ref('chats/' + roomId() + '/messages/' + c.key + '/seen').set(true);
-      }
       const bubble = document.createElement('div');
       bubble.className = 'bubble' + (m.from === me ? ' mine' : '');
       const txt = document.createElement('span');
@@ -227,7 +230,12 @@ function openChat(name){
       box.appendChild(bubble);
     });
     box.scrollTop = box.scrollHeight;
-    db.ref('chats/' + roomId() + '/unread/' + me).set(0);
+    toMarkSeen.forEach(key => {
+      db.ref('chats/' + roomId() + '/messages/' + key + '/seen').set(true);
+    });
+    if(toMarkSeen.length > 0){
+      db.ref('chats/' + roomId() + '/unread/' + me).set(0);
+    }
   });
   if(typingRef) typingRef.off();
   typingRef = db.ref('chats/' + roomId() + '/typing/' + other);
