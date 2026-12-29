@@ -199,13 +199,13 @@ function openChat(name){
   msgRef.on('value', s => {
     const box = $('messages');
     box.innerHTML = '';
-    let prevKey = '';
+    const shown = new Set();
     s.forEach(c => {
       const m = c.val();
       if(!m) return;
-      const dupKey = m.from + '|' + m.text + '|' + Math.floor((m.time || 0) / 2000);
-      if(dupKey === prevKey) return;
-      prevKey = dupKey;
+      const dupKey = m.from + '|' + m.text + '|' + Math.floor((m.time || 0) / 10000);
+      if(shown.has(dupKey)) return;
+      shown.add(dupKey);
       if(m.from !== me && !m.seen){
         db.ref('chats/' + roomId() + '/messages/' + c.key + '/seen').set(true);
       }
@@ -254,7 +254,7 @@ function backToUsers(){
 function send(){
   const t = $('text').value.trim();
   if(!t || !other) return;
-  if(t === lastSentText && Date.now() - lastSentTime < 2000) return;
+  if(t === lastSentText && Date.now() - lastSentTime < 3000) return;
   lastSentText = t;
   lastSentTime = Date.now();
   $('text').value = '';
