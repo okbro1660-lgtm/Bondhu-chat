@@ -8,6 +8,26 @@
     '.callCtrl.off{background:#e53935;color:#fff}';
   document.head.appendChild(style);
 
+  function fixHeader(){
+    var avatar = document.getElementById('chatAvatar');
+    var chatWith = document.getElementById('chatWith');
+    if(!avatar || !chatWith) return;
+    var backBtn = null;
+    document.querySelectorAll('button').forEach(function(b){
+      if(b.textContent.trim() === '←' && b.offsetParent !== null) backBtn = b;
+    });
+    if(!backBtn) return;
+    var header = backBtn.parentNode;
+    if(avatar.parentNode !== header || chatWith.parentNode !== header){
+      header.insertBefore(avatar, backBtn.nextSibling);
+      header.insertBefore(chatWith, avatar.nextSibling);
+    }
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.gap = '10px';
+    header.style.flexWrap = 'nowrap';
+  }
+
   function getGlobal(name){
     try{ return eval(name); }catch(e){ return null; }
   }
@@ -40,7 +60,6 @@
     var muteBtn = document.createElement('button');
     muteBtn.className = 'callCtrl';
     muteBtn.textContent = '🎤';
-    muteBtn.title = 'Mute';
     muteBtn.onclick = function(){
       muted = !muted;
       localTracks('audio').forEach(function(t){ t.enabled = !muted; });
@@ -51,7 +70,6 @@
     var speakerBtn = document.createElement('button');
     speakerBtn.className = 'callCtrl';
     speakerBtn.textContent = '🔊';
-    speakerBtn.title = 'Loudspeaker';
     speakerBtn.onclick = function(){
       speaker = !speaker;
       speakerBtn.textContent = speaker ? '🔊' : '🔈';
@@ -73,7 +91,6 @@
     var videoBtn = document.createElement('button');
     videoBtn.className = 'callCtrl';
     videoBtn.textContent = '📹';
-    videoBtn.title = 'Video on/off';
     videoBtn.onclick = function(){
       camOn = !camOn;
       localTracks('video').forEach(function(t){ t.enabled = camOn; });
@@ -84,7 +101,6 @@
     var flipBtn = document.createElement('button');
     flipBtn.className = 'callCtrl';
     flipBtn.textContent = '🔄';
-    flipBtn.title = 'Flip camera';
     flipBtn.onclick = function(){
       facing = facing === 'user' ? 'environment' : 'user';
       navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:facing}}})
@@ -125,6 +141,7 @@
 
   var ringing = false;
   setInterval(function(){
+    fixHeader();
     document.querySelectorAll('button').forEach(function(b){
       if(b.textContent.indexOf('Hang Up') !== -1 && b.offsetParent !== null){
         makeControls(b.parentNode);
