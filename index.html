@@ -36,8 +36,11 @@ body.dark #topMenu button{color:#fff}
 .mySub{color:#666;font-size:14px;margin-top:2px}
 .profileArrow{margin-left:auto;font-size:26px;color:#7c3aed}
 .adminGlow{background:linear-gradient(90deg,#f59e0b,#fde68a,#7c3aed,#f59e0b);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2s linear infinite}
+.glowName{background:linear-gradient(90deg,#ec4899,#38bdf8,#a3e635,#ec4899);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2s linear infinite}
 @keyframes shine{to{background-position:200% center}}
 .adminTag{color:#f59e0b;font-size:13px;font-weight:bold;margin-top:1px}
+.titleTag{color:#7c3aed;font-size:13px;font-weight:bold;margin-top:1px}
+.verified{color:#2196f3;font-size:16px}
 #userList{flex:1;overflow-y:auto;padding:6px 18px}
 .userRow{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid #eee;cursor:pointer}
 .circle{width:58px;height:58px;border-radius:50%;background:#f3efff;border:2px solid #7c3aed;color:#7c3aed;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:24px;flex-shrink:0;position:relative}
@@ -83,8 +86,14 @@ header button{background:#fff;color:#7c3aed;padding:8px 12px}
 .banBtn{background:#f59e0b}
 .delBtn{background:#e53935}
 .passBtn{background:#2196f3}
-#announceBox{display:flex;gap:8px;margin-bottom:8px}
-#announceBox input{margin:0}
+.toolBtn{background:#555}
+#statsBox{background:#f3efff;border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.9;font-size:16px}
+body.dark #statsBox{background:#2a1a4a}
+.adminAction{width:100%;margin:8px 0}
+.sendRow{display:flex;gap:8px;margin:8px 0}
+.sendRow input{margin:0}
+#maintenancePage{display:none;position:fixed;inset:0;background:#fff;z-index:2000;justify-content:center;align-items:center;text-align:center;padding:24px}
+body.dark #maintenancePage{background:#121212;color:#fff}
 body.dark{background:#000}
 body.dark .card{background:#1a1a1a;color:#fff}
 body.dark input{background:#2a2a2a;color:#fff;border-color:#444}
@@ -168,9 +177,21 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
 <div class="page" id="adminPage">
   <header><span><button onclick="closeAdmin()">⬅</button> 👑 Admin Panel</span></header>
   <div class="adminBody">
-    <div id="announceBox">
-      <input id="announceText" placeholder="Announcement for everyone...">
-      <button onclick="sendAnnouncement()">Send</button>
+    <div id="statsBox">Loading...</div>
+    <div id="adminTools">
+      <button class="adminAction" id="maintBtn" onclick="toggleMaintenance()">🛠 Maintenance Mode</button>
+      <div class="sendRow">
+        <input id="announceText" placeholder="Popup announcement...">
+        <button onclick="sendAnnouncement()">Send</button>
+      </div>
+      <div class="sendRow">
+        <input id="inboxText" placeholder="Message to everyone's inbox...">
+        <button onclick="sendToAllInbox()">Send</button>
+      </div>
+      <div class="sendRow">
+        <input id="botText" placeholder="Bondhu Bot message...">
+        <button onclick="sendAsBot()">🤖</button>
+      </div>
     </div>
     <div id="adminList"></div>
   </div>
@@ -203,12 +224,19 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
   </div>
 </div>
 <audio id="remoteAudio" autoplay></audio>
+<div id="maintenancePage">
+  <div>
+    <div style="font-size:64px">🛠</div>
+    <h2>App is under maintenance</h2>
+    <p>Please come back later.</p>
+  </div>
+</div>
 <div id="infoBtn" onclick="openInfo()">!</div>
 <div id="infoBox" onclick="if(event.target==this)closeInfo()">
   <div id="infoCard">
     <div style="font-size:54px">💬</div>
     <h2>Bondhu <span>Chat</span></h2>
-    <div>Version 2.2</div>
+    <div>Version 3.0</div>
     <div class="devName">Developer: MR JUNAET</div>
     <div class="infoList">
       💬 Live Chat<br>
@@ -222,7 +250,8 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
       🌙 Dark Mode<br>
       👤 My Profile<br>
       📲 Install App<br>
-      👑 Admin Panel
+      👑 Admin Panel<br>
+      🤖 Bondhu Bot
     </div>
     <div>Made for easy chat and calls with friends.</div>
     <button class="infoClose" onclick="closeInfo()">Close</button>
@@ -243,13 +272,26 @@ firebase.initializeApp({
 const db = firebase.database();
 const $ = id => document.getElementById(id);
 const ADMIN = 'MR_JUNAET';
+const BOT = 'BondhuBot';
 let me = localStorage.getItem('me') || '';
 let other = '';
 let msgRef = null, typingRef = null, typingTimer = null;
 let lastSentText = '', lastSentTime = 0;
 let installPrompt = null;
+let myData = {};
+let maintOn = false;
+function isAdmin(){ return me === ADMIN; }
+function isStaff(){ return isAdmin() || myData.role === 'mod'; }
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+db.ref('settings/maintenance').on('value', s => {
+  maintOn = !!s.val();
+  applyMaintenance();
+  $('maintBtn').textContent = maintOn ? '✅ Turn Off Maintenance' : '🛠 Maintenance Mode';
+});
+function applyMaintenance(){
+  $('maintenancePage').style.display = (maintOn && me && !isAdmin()) ? 'flex' : 'none';
 }
 function isInstalled(){
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -310,6 +352,7 @@ updateInstallItem();
 function signup(){
   const n = $('uname').value.trim(), p = $('upass').value;
   if(!n || !p){ $('msg').textContent = 'Enter name and password'; return; }
+  if(maintOn && n !== ADMIN){ $('msg').textContent = 'App is under maintenance'; return; }
   db.ref('users/' + n).once('value').then(s => {
     if(s.exists()){ $('msg').textContent = 'Account exists, please login'; return; }
     db.ref('users/' + n).set({pass:p}).then(() => { me = n; enter(); });
@@ -317,6 +360,7 @@ function signup(){
 }
 function login(){
   const n = $('uname').value.trim(), p = $('upass').value;
+  if(maintOn && n !== ADMIN){ $('msg').textContent = 'App is under maintenance'; return; }
   db.ref('users/' + n).once('value').then(s => {
     if(!s.exists()){ $('msg').textContent = 'No account, please sign up'; return; }
     if(s.val().pass !== p){ $('msg').textContent = 'Wrong password'; return; }
@@ -355,19 +399,46 @@ function closeProfile(){
   $('profilePage').style.display = 'none';
   $('usersPage').style.display = 'flex';
   showInfoBtn();
-}
-function openAdmin(){
-  if(me !== ADMIN) return;
+}function openAdmin(){
+  if(!isStaff()) return;
   hideInfoBtn();
   $('usersPage').style.display = 'none';
   $('adminPage').style.display = 'flex';
+  $('adminTools').style.display = isAdmin() ? 'block' : 'none';
+  loadStats();
   loadAdminList();
 }
 function closeAdmin(){
   $('adminPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
   showInfoBtn();
-}function loadAdminList(){
+}
+function loadStats(){
+  db.ref('users').once('value').then(s => {
+    let total = 0, online = 0;
+    s.forEach(c => { total++; if(c.val().online) online++; });
+    db.ref('chats').once('value').then(cs => {
+      let msgs = 0;
+      cs.forEach(room => { msgs += room.child('messages').numChildren(); });
+      $('statsBox').innerHTML =
+        '👥 Total Users: <b>' + total + '</b><br>' +
+        '🟢 Online Now: <b>' + online + '</b><br>' +
+        '💬 Total Messages: <b>' + msgs + '</b>';
+    });
+  });
+}
+function toggleMaintenance(){
+  if(!isAdmin()) return;
+  db.ref('settings/maintenance').set(!maintOn);
+}
+function adminButton(text, cls, fn){
+  const b = document.createElement('button');
+  b.className = cls;
+  b.textContent = text;
+  b.onclick = fn;
+  return b;
+}
+function loadAdminList(){
   db.ref('users').once('value').then(s => {
     const list = $('adminList');
     list.innerHTML = '';
@@ -377,36 +448,57 @@ function closeAdmin(){
       const div = document.createElement('div');
       div.className = 'adminUser';
       const title = document.createElement('div');
-      title.className = 'adminName' + (name === ADMIN ? ' adminGlow' : '');
-      title.textContent = (name === ADMIN ? '👑 ' : '') + name + (u.online ? ' 🟢' : ' ⚪') + (u.banned ? ' 🚫 Banned' : '');
+      title.className = 'adminName' + (name === ADMIN ? ' adminGlow' : (u.glow ? ' glowName' : ''));
+      title.textContent =
+        (name === ADMIN ? '👑 ' : '') + name +
+        (u.verified ? ' ✔' : '') +
+        (u.online ? ' 🟢' : ' ⚪') +
+        (u.banned ? ' 🚫' : '') +
+        (u.muted ? ' 🔇' : '') +
+        (u.role === 'mod' ? ' 🛡' : '');
       div.appendChild(title);
-      if(name !== ADMIN){
+      if(u.title){
+        const t = document.createElement('div');
+        t.className = 'titleTag';
+        t.textContent = u.title;
+        div.appendChild(t);
+      }
+      if(name !== ADMIN && name !== BOT){
         const btns = document.createElement('div');
         btns.className = 'adminBtns';
-        const banBtn = document.createElement('button');
-        banBtn.className = 'banBtn';
-        banBtn.textContent = u.banned ? '✅ Unban' : '🚫 Ban';
-        banBtn.onclick = () => {
+        btns.appendChild(adminButton(u.banned ? '✅ Unban' : '🚫 Ban', 'banBtn', () => {
           db.ref('users/' + name + '/banned').set(!u.banned).then(loadAdminList);
-        };
-        const passBtn = document.createElement('button');
-        passBtn.className = 'passBtn';
-        passBtn.textContent = '🔑 Password';
-        passBtn.onclick = () => {
-          const np = prompt('New password for ' + name);
-          if(np) db.ref('users/' + name + '/pass').set(np).then(() => alert('Password changed'));
-        };
-        const delBtn = document.createElement('button');
-        delBtn.className = 'delBtn';
-        delBtn.textContent = '🗑 Delete';
-        delBtn.onclick = () => {
-          if(confirm('Delete ' + name + ' forever?')){
-            db.ref('users/' + name).remove().then(loadAdminList);
-          }
-        };
-        btns.appendChild(banBtn);
-        btns.appendChild(passBtn);
-        btns.appendChild(delBtn);
+        }));
+        btns.appendChild(adminButton(u.muted ? '🔊 Unmute' : '🔇 Mute', 'toolBtn', () => {
+          db.ref('users/' + name + '/muted').set(!u.muted).then(loadAdminList);
+        }));
+        btns.appendChild(adminButton('👢 Kick', 'toolBtn', () => {
+          db.ref('users/' + name + '/forceLogout').set(Date.now()).then(() => alert(name + ' kicked'));
+        }));
+        if(isAdmin()){
+          btns.appendChild(adminButton('🏷 Title', 'toolBtn', () => {
+            const t = prompt('Title for ' + name + ' (empty = remove)', u.title || '');
+            if(t !== null) db.ref('users/' + name + '/title').set(t).then(loadAdminList);
+          }));
+          btns.appendChild(adminButton(u.verified ? '✔ Remove Tick' : '✔ Verified', 'passBtn', () => {
+            db.ref('users/' + name + '/verified').set(!u.verified).then(loadAdminList);
+          }));
+          btns.appendChild(adminButton(u.glow ? '✨ Remove Glow' : '✨ Glow Name', 'toolBtn', () => {
+            db.ref('users/' + name + '/glow').set(!u.glow).then(loadAdminList);
+          }));
+          btns.appendChild(adminButton(u.role === 'mod' ? '🛡 Remove Mod' : '🛡 Make Mod', 'toolBtn', () => {
+            db.ref('users/' + name + '/role').set(u.role === 'mod' ? '' : 'mod').then(loadAdminList);
+          }));
+          btns.appendChild(adminButton('🔑 Password', 'passBtn', () => {
+            const np = prompt('New password for ' + name);
+            if(np) db.ref('users/' + name + '/pass').set(np).then(() => alert('Password changed'));
+          }));
+          btns.appendChild(adminButton('🗑 Delete', 'delBtn', () => {
+            if(confirm('Delete ' + name + ' forever?')){
+              db.ref('users/' + name).remove().then(loadAdminList);
+            }
+          }));
+        }
         div.appendChild(btns);
       }
       list.appendChild(div);
@@ -420,6 +512,36 @@ function sendAnnouncement(){
   db.ref('announcements').push({from: me, text: t, time: Date.now()})
     .then(() => alert('Announcement sent'));
 }
+function pushToInbox(from, to, text){
+  const room = [from, to].sort().join('_');
+  db.ref('chats/' + room + '/messages').push({from: from, text: text, time: Date.now(), seen: false});
+  db.ref('chats/' + room + '/unread/' + to).transaction(v => (v || 0) + 1);
+}
+function sendToAllInbox(){
+  const t = $('inboxText').value.trim();
+  if(!t) return;
+  $('inboxText').value = '';
+  db.ref('users').once('value').then(s => {
+    s.forEach(c => { if(c.key !== me && c.key !== BOT) pushToInbox(me, c.key, t); });
+    alert('Sent to everyone');
+  });
+}
+function sendAsBot(){
+  const t = $('botText').value.trim();
+  if(!t) return;
+  $('botText').value = '';
+  db.ref('users/' + BOT).once('value').then(s => {
+    if(!s.exists()){
+      db.ref('users/' + BOT).set({pass: 'bot-' + Math.random(), bot: true, online: true, title: '🤖 Bot'});
+    }else{
+      db.ref('users/' + BOT + '/online').set(true);
+    }
+    db.ref('users').once('value').then(us => {
+      us.forEach(c => { if(c.key !== BOT) pushToInbox(BOT, c.key, t); });
+      alert('Bot message sent');
+    });
+  });
+}
 function listenAnnouncements(){
   db.ref('announcements').limitToLast(1).on('value', s => {
     s.forEach(c => {
@@ -431,28 +553,42 @@ function listenAnnouncements(){
     });
   });
 }
+function applyMyLook(){
+  const glow = isAdmin() ? 'adminGlow' : (myData.glow ? 'glowName' : '');
+  $('myName').textContent = me + (myData.verified ? ' ✔' : '');
+  $('myName').className = glow;
+  $('profileName').textContent = me + (myData.verified ? ' ✔' : '');
+  $('profileName').className = glow;
+  const tag = isAdmin() ? '👑 Admin' : (myData.role === 'mod' ? '🛡 Moderator' : (myData.title || ''));
+  $('myAdminTag').textContent = tag;
+  $('myAdminTag').style.display = tag ? 'block' : 'none';
+  $('profileAdminTag').textContent = tag;
+  $('profileAdminTag').style.display = tag ? 'block' : 'none';
+  $('adminItem').style.display = isStaff() ? 'block' : 'none';
+  $('adminItem').textContent = isAdmin() ? '👑 Admin Panel' : '🛡 Mod Panel';
+}
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
-  $('adminItem').style.display = me === ADMIN ? 'block' : 'none';
   showInfoBtn();
-  $('myName').textContent = me;
-  $('myName').className = me === ADMIN ? 'adminGlow' : '';
-  $('myAdminTag').style.display = me === ADMIN ? 'block' : 'none';
   $('myLetter').textContent = me.charAt(0).toUpperCase();
-  $('profileName').textContent = me;
-  $('profileName').className = me === ADMIN ? 'adminGlow' : '';
-  $('profileAdminTag').style.display = me === ADMIN ? 'block' : 'none';
   $('profileLetter').textContent = me.charAt(0).toUpperCase();
+  applyMyLook();
+  applyMaintenance();
   const onlineRef = db.ref('users/' + me + '/online');
   onlineRef.onDisconnect().set(false);
   onlineRef.set(true);
-  if(me !== ADMIN){
-    db.ref('users/' + me + '/banned').on('value', s => {
-      if(s.val()){ alert('This account is banned'); forceLogout(); }
-    });
-  }
+  let firstKick = true;
+  db.ref('users/' + me).on('value', s => {
+    myData = s.val() || {};
+    applyMyLook();
+    if(myData.banned && !isAdmin()){ alert('This account is banned'); forceLogout(); }
+  });
+  db.ref('users/' + me + '/forceLogout').on('value', s => {
+    if(firstKick){ firstKick = false; return; }
+    if(s.val() && !isAdmin()){ alert('You were logged out by Admin'); forceLogout(); }
+  });
   listenUsers();
   listenCalls();
   listenAnnouncements();
@@ -482,26 +618,33 @@ function listenUsers(){
     s.forEach(c => {
       if(c.key === me) return;
       const u = c.val() || {};
-      const isAdmin = c.key === ADMIN;
+      const isAdm = c.key === ADMIN;
       const row = document.createElement('div');
       row.className = 'userRow';
       row.dataset.name = c.key;
       const circle = document.createElement('div');
-      circle.className = 'circle' + (isAdmin ? ' adminCircle' : '');
-      circle.textContent = c.key.charAt(0).toUpperCase();
+      circle.className = 'circle' + (isAdm ? ' adminCircle' : '');
+      circle.textContent = u.bot ? '🤖' : c.key.charAt(0).toUpperCase();
       const dot = document.createElement('div');
       dot.className = 'dot' + (u.online ? ' on' : '');
       circle.appendChild(dot);
       const mid = document.createElement('div');
       mid.className = 'mid';
       const name = document.createElement('div');
-      name.className = 'uName' + (isAdmin ? ' adminGlow' : '');
-      name.textContent = (isAdmin ? '👑 ' : '') + c.key;
+      name.className = 'uName' + (isAdm ? ' adminGlow' : (u.glow ? ' glowName' : ''));
+      name.textContent = (isAdm ? '👑 ' : '') + c.key;
+      if(u.verified){
+        const tick = document.createElement('span');
+        tick.className = 'verified';
+        tick.textContent = ' ✔';
+        name.appendChild(tick);
+      }
       mid.appendChild(name);
-      if(isAdmin){
+      const tagText = isAdm ? '👑 Admin' : (u.role === 'mod' ? '🛡 Moderator' : (u.title || ''));
+      if(tagText){
         const tag = document.createElement('div');
-        tag.className = 'adminTag';
-        tag.textContent = '👑 Admin';
+        tag.className = isAdm ? 'adminTag' : 'titleTag';
+        tag.textContent = tagText;
         mid.appendChild(tag);
       }
       const last = document.createElement('div');
@@ -536,8 +679,7 @@ function listenUsers(){
       });
     });
   });
-}
-function roomId(){ return roomIdWith(other); }
+}function roomId(){ return roomIdWith(other); }
 function openChat(name){
   if(other === name && $('chatPage').style.display === 'flex') return;
   other = name;
@@ -620,6 +762,7 @@ function backToUsers(){
 function send(){
   const t = $('text').value.trim();
   if(!t || !other) return;
+  if(myData.muted && !isAdmin()){ alert('🔇 You are muted by Admin'); return; }
   if(t === lastSentText && Date.now() - lastSentTime < 3000) return;
   lastSentText = t;
   lastSentTime = Date.now();
