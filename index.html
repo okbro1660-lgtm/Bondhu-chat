@@ -14,8 +14,12 @@ button{padding:14px 20px;border:0;border-radius:12px;background:#0b6b5d;color:#f
 .btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
 #msg{color:red;text-align:center;min-height:24px}
 #chat{display:none;height:100vh;width:100%;max-width:520px;background:#ece5dd;flex-direction:column}
-header{background:#0b6b5d;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
-header button{background:#fff;color:#0b6b5d;padding:8px 14px}
+header{background:#0b6b5d;color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:8px}
+header button{background:#fff;color:#0b6b5d;padding:8px 12px}
+#callBar{display:none;background:#123c35;color:#fff;padding:14px;text-align:center}
+#callBar button{margin:6px}
+#acceptBtn{background:#25d366}
+#hangBtn{background:#e53935}
 #messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
 .bubble{background:#fff;padding:10px 14px;border-radius:14px;max-width:75%;align-self:flex-start;word-wrap:break-word}
 .bubble.mine{background:#d9fdd3;align-self:flex-end}
@@ -40,14 +44,23 @@ header button{background:#fff;color:#0b6b5d;padding:8px 14px}
 <div id="chat">
   <header>
     <span id="who"></span>
-    <button onclick="logout()">বের হও</button>
+    <span>
+      <button onclick="startCall()">📞 কল</button>
+      <button onclick="logout()">বের হও</button>
+    </span>
   </header>
+  <div id="callBar">
+    <div id="callText"></div>
+    <button id="acceptBtn" onclick="acceptCall()" style="display:none">✅ ধরো</button>
+    <button id="hangBtn" onclick="hangUp()">❌ কেটে দাও</button>
+  </div>
   <div id="messages"></div>
   <div id="sendBox">
     <input id="text" placeholder="মেসেজ লেখো..." onkeydown="if(event.key=='Enter')send()">
     <button onclick="send()">পাঠাও</button>
   </div>
 </div>
+<audio id="remoteAudio" autoplay></audio>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -62,70 +75,131 @@ firebase.initializeApp({
   appId: "1:370696081765:web:67fa1da0242d266da7d18c"
 });
 const db = firebase.database();
-
-const unameEl = document.getElementById('uname');
-const upassEl = document.getElementById('upass');
-const msgEl = document.getElementById('msg');
-const loginPageEl = document.getElementById('loginPage');
-const chatEl = document.getElementById('chat');
-const whoEl = document.getElementById('who');
-const messagesEl = document.getElementById('messages');
-const textEl = document.getElementById('text');
-
+const $ = id => document.getElementById(id);
 let me = localStorage.getItem('me');
 
-function clean(s){
-  return s.replace(/[.#$\[\]\/]/g, '');
-}
-function esc(s){
-  let d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
-}
+function clean(s){ return s.replace(/[.#$\[\]\/]/g,''); }
+function esc(s){ let d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
 async function signup(){
-  let n = clean(unameEl.value.trim()), p = upassEl.value;
-  if(!n || p.length < 4){ msgEl.textContent = 'নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
-  msgEl.textContent = 'একটু অপেক্ষা করো...';
-  let snap = await db.ref('users/' + n).once('value');
-  if(snap.exists()){ msgEl.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
-  await db.ref('users/' + n).set({pass: p});
+  let n=clean($('uname').value.trim()), p=$('upass').value;
+  if(!n||p.length<4){ $('msg').textContent='নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
+  $('msg').textContent='একটু অপেক্ষা করো...';
+  let snap=await db.ref('users/'+n).once('value');
+  if(snap.exists()){ $('msg').textContent='এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+  await db.ref('users/'+n).set({pass:p});
   enter(n);
 }
 async function login(){
-  let n = clean(unameEl.value.trim()), p = upassEl.value;
-  msgEl.textContent = 'একটু অপেক্ষা করো...';
-  let snap = await db.ref('users/' + n).once('value');
-  if(!snap.exists() || snap.val().pass !== p){
-    msgEl.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।';
-    return;
+  let n=clean($('uname').value.trim()), p=$('upass').value;
+  $('msg').textContent='একটু অপেক্ষা করো...';
+  let snap=await db.ref('users/'+n).once('value');
+  if(!snap.exists()||snap.val().pass!==p){
+    $('msg').textContent='নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return;
   }
   enter(n);
 }
 function enter(n){
-  me = n;
-  localStorage.setItem('me', n);
-  loginPageEl.style.display = 'none';
-  chatEl.style.display = 'flex';
-  whoEl.textContent = '💬 ' + n;
-  db.ref('messages').limitToLast(100).on('value', snap => {
-    let html = '';
-    snap.forEach(child => {
-      let m = child.val();
-      html += `<div class="bubble ${m.from === me ? 'mine' : ''}"><small>${esc(m.from)}</small>${esc(m.text)}</div>`;
+  me=n; localStorage.setItem('me',n);
+  $('loginPage').style.display='none';
+  $('chat').style.display='flex';
+  $('who').textContent='💬 '+n;
+  db.ref('messages').limitToLast(100).on('value',snap=>{
+    let html='';
+    snap.forEach(c=>{
+      let m=c.val();
+      html+=`<div class="bubble ${m.from===me?'mine':''}"><small>${esc(m.from)}</small>${esc(m.text)}</div>`;
     });
-    messagesEl.innerHTML = html;
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    $('messages').innerHTML=html;
+    $('messages').scrollTop=$('messages').scrollHeight;
+  });
+  listenCall();
+}
+function logout(){ localStorage.removeItem('me'); location.reload(); }
+function send(){
+  let t=$('text').value.trim(); if(!t) return;
+  db.ref('messages').push({from:me,text:t,time:Date.now()});
+  $('text').value='';
+}
+
+/* ===== কল ===== */
+let pc=null, localStream=null, incomingOffer=null, callId=null;
+const servers={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+
+async function getMic(){
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+}
+function makePC(){
+  pc=new RTCPeerConnection(servers);
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  pc.ontrack=e=>{ $('remoteAudio').srcObject=e.streams[0]; };
+}
+function showCall(text,showAccept){
+  $('callBar').style.display='block';
+  $('callText').textContent=text;
+  $('acceptBtn').style.display=showAccept?'inline-block':'none';
+}
+async function startCall(){
+  try{
+    await getMic();
+    callId=Date.now().toString();
+    makePC();
+    pc.onicecandidate=e=>{
+      if(e.candidate) db.ref('calls/'+callId+'/callerCandidates').push(e.candidate.toJSON());
+    };
+    let offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await db.ref('calls/'+callId).set({from:me,offer:{type:offer.type,sdp:offer.sdp},time:Date.now()});
+    showCall('📞 কল যাচ্ছে... বন্ধু ধরলে কথা হবে',false);
+    db.ref('calls/'+callId+'/answer').on('value',async snap=>{
+      if(snap.exists()&&pc&&!pc.currentRemoteDescription){
+        await pc.setRemoteDescription(new RTCSessionDescription(snap.val()));
+        showCall('🟢 কথা হচ্ছে',false);
+      }
+    });
+    db.ref('calls/'+callId+'/calleeCandidates').on('child_added',snap=>{
+      if(pc) pc.addIceCandidate(new RTCIceCandidate(snap.val())).catch(()=>{});
+    });
+  }catch(e){ alert('মাইক চালু করা যায়নি। ব্রাউজারে মাইকের অনুমতি দাও।'); }
+}
+function listenCall(){
+  db.ref('calls').limitToLast(1).on('child_added',snap=>{
+    let c=snap.val();
+    if(!c||c.from===me||c.answer) return;
+    if(Date.now()-c.time>60000) return;
+    callId=snap.key; incomingOffer=c.offer;
+    showCall('📞 '+c.from+' কল করছে!',true);
+    if(navigator.vibrate) navigator.vibrate([300,200,300]);
+  });
+  db.ref('calls').on('child_removed',()=>{
+    if(pc) endLocal();
   });
 }
-function logout(){
-  localStorage.removeItem('me');
-  location.reload();
+async function acceptCall(){
+  try{
+    await getMic();
+    makePC();
+    pc.onicecandidate=e=>{
+      if(e.candidate) db.ref('calls/'+callId+'/calleeCandidates').push(e.candidate.toJSON());
+    };
+    await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
+    let answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await db.ref('calls/'+callId+'/answer').set({type:answer.type,sdp:answer.sdp});
+    db.ref('calls/'+callId+'/callerCandidates').on('child_added',snap=>{
+      if(pc) pc.addIceCandidate(new RTCIceCandidate(snap.val())).catch(()=>{});
+    });
+    showCall('🟢 কথা হচ্ছে',false);
+  }catch(e){ alert('মাইক চালু করা যায়নি। ব্রাউজারে মাইকের অনুমতি দাও।'); }
 }
-function send(){
-  let t = textEl.value.trim();
-  if(!t) return;
-  db.ref('messages').push({from: me, text: t, time: Date.now()});
-  textEl.value = '';
+function endLocal(){
+  if(pc){ pc.close(); pc=null; }
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+  $('callBar').style.display='none';
+}
+async function hangUp(){
+  if(callId) await db.ref('calls/'+callId).remove();
+  endLocal();
 }
 if(me) enter(me);
 </script>
