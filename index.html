@@ -81,7 +81,7 @@ body.dark .bubble{background:#1f2c34;color:#fff}
 body.dark .bubble.mine{background:#4c1d95;color:#fff}
 body.dark .meta{color:#bbb}
 body.dark #sendBox{background:#1a1a1a}
-#infoBtn{position:fixed;right:16px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:30px;font-weight:bold;display:flex;justify-content:center;align-items:center;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:999;border:3px solid #fff}
+#infoBtn{position:fixed;right:16px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:30px;font-weight:bold;display:none;justify-content:center;align-items:center;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:999;border:3px solid #fff}
 #infoBox{display:none;position:fixed;inset:0;background:#000a;z-index:1000;justify-content:center;align-items:center;padding:18px}
 #infoCard{background:#fff;color:#222;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;border-radius:24px;padding:26px;text-align:center}
 body.dark #infoCard{background:#1a1a1a;color:#fff}
@@ -93,7 +93,6 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
 </style>
 </head>
 <body>
-
 <div class="card" id="loginPage">
   <h1>💬 Bondhu Chat</h1>
   <input id="uname" placeholder="Your name">
@@ -104,7 +103,6 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
     <button onclick="signup()">Sign Up</button>
   </div>
 </div>
-
 <div class="page" id="usersPage">
   <div class="homeHead">
     <div class="logo">💬 Bondhu <span>Chat</span></div>
@@ -126,11 +124,8 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
   <div class="pillRow"><button class="pill">💬 Chats</button></div>
   <div id="userList"></div>
 </div>
-
 <div class="page" id="profilePage">
-  <header>
-    <span><button onclick="closeProfile()">⬅</button> My Profile</span>
-  </header>
+  <header><span><button onclick="closeProfile()">⬅</button> My Profile</span></header>
   <div class="profileBody">
     <div id="profileCircle"><span id="profileLetter">?</span><div class="dot on"></div></div>
     <div id="profileName"></div>
@@ -166,13 +161,12 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
   </div>
 </div>
 <audio id="remoteAudio" autoplay></audio>
-
 <div id="infoBtn" onclick="openInfo()">!</div>
 <div id="infoBox" onclick="if(event.target==this)closeInfo()">
   <div id="infoCard">
     <div style="font-size:54px">💬</div>
     <h2>Bondhu <span>Chat</span></h2>
-    <div>Version 1.8</div>
+    <div>Version 1.9</div>
     <div class="devName">Developer: MR JUNAET</div>
     <div class="infoList">
       💬 Live Chat<br>
@@ -190,7 +184,6 @@ body.dark #infoCard{background:#1a1a1a;color:#fff}
     <button class="infoClose" onclick="closeInfo()">Close</button>
   </div>
 </div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -211,6 +204,8 @@ let msgRef = null, typingRef = null, typingTimer = null;
 let lastSentText = '', lastSentTime = 0;
 function openInfo(){ $('infoBox').style.display='flex'; }
 function closeInfo(){ $('infoBox').style.display='none'; }
+function showInfoBtn(){ $('infoBtn').style.display='flex'; }
+function hideInfoBtn(){ $('infoBtn').style.display='none'; closeInfo(); }
 function applyTheme(){
   const dark = localStorage.getItem('theme') === 'dark';
   document.body.classList.toggle('dark', dark);
@@ -257,17 +252,20 @@ function filterUsers(){
   });
 }
 function openProfile(){
+  hideInfoBtn();
   $('usersPage').style.display = 'none';
   $('profilePage').style.display = 'flex';
 }
 function closeProfile(){
   $('profilePage').style.display = 'none';
   $('usersPage').style.display = 'flex';
+  showInfoBtn();
 }
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
+  showInfoBtn();
   $('myName').textContent = me;
   $('myLetter').textContent = me.charAt(0).toUpperCase();
   $('profileName').textContent = me;
@@ -355,6 +353,7 @@ function roomId(){ return roomIdWith(other); }
 function openChat(name){
   if(other === name && $('chatPage').style.display === 'flex') return;
   other = name;
+  hideInfoBtn();
   $('usersPage').style.display = 'none';
   $('profilePage').style.display = 'none';
   $('chatPage').style.display = 'flex';
@@ -425,6 +424,7 @@ function backToUsers(){
   other = '';
   $('chatPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
+  showInfoBtn();
 }
 function send(){
   const t = $('text').value.trim();
