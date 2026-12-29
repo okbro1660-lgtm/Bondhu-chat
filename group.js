@@ -1,7 +1,7 @@
 (function(){
   var style = document.createElement('style');
   style.textContent =
-    '#groupBtn{margin:0 18px 8px;background:#fff;color:#7c3aed;border:2px solid #7c3aed;border-radius:999px;padding:10px 22px;font-weight:bold;font-size:16px;cursor:pointer}' +
+    '#groupBtn{margin-left:10px;background:#fff;color:#7c3aed;border:2px solid #7c3aed;border-radius:999px;padding:9px 20px;font-weight:bold;font-size:16px;cursor:pointer}' +
     'body.dark #groupBtn{background:#121212}' +
     '#groupPage{display:none;position:fixed;inset:0;background:#ece5dd;z-index:1400;flex-direction:column;max-width:520px;margin:0 auto}' +
     'body.dark #groupPage{background:#0b141a}' +
@@ -24,9 +24,17 @@
 
   var btn = document.createElement('button');
   btn.id = 'groupBtn';
-  btn.textContent = '👥 Group Chat';
-  var pillRow = document.querySelector('.pillRow');
-  pillRow.parentNode.insertBefore(btn, pillRow.nextSibling);
+  btn.textContent = '👥 Group';
+  document.querySelector('.pillRow').appendChild(btn);
+
+  document.getElementById('infoBtn').style.display = 'none';
+  showInfoBtn = function(){
+    document.getElementById('infoBtn').style.display = 'none';
+  };
+  var aboutBtn = document.createElement('button');
+  aboutBtn.textContent = 'ℹ️ About';
+  aboutBtn.onclick = function(){ closeMenu(); openInfo(); };
+  document.getElementById('topMenu').appendChild(aboutBtn);
 
   var page = document.createElement('div');
   page.id = 'groupPage';
