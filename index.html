@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bondhu Chat</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#e8ddd3;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.card{background:#fff;width:92%;max-width:420px;border-radius:24px;padding:28px;box-shadow:0 4px 20px #0002}
+h1{text-align:center;margin:0 0 24px}
+input{width:100%;padding:14px;margin:8px 0;border:1px solid #bbb;border-radius:12px;font-size:16px}
+button{padding:14px 20px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:16px;cursor:pointer}
+.btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
+#msg{color:red;text-align:center;min-height:24px}
+#chat{display:none;height:100vh;width:100%;max-width:520px;background:#ece5dd;flex-direction:column}
+header{background:#0b6b5d;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+header button{background:#fff;color:#0b6b5d;padding:8px 14px}
+#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.bubble{background:#d9fdd3;padding:10px 14px;border-radius:14px;max-width:75%;align-self:flex-end;word-wrap:break-word}
+.bubble small{display:block;color:#555;font-size:11px}
+#sendBox{display:flex;gap:8px;padding:12px;background:#f0f0f0}
+#sendBox input{margin:0}
+</style>
+</head>
+<body>
+
+<div class="card" id="loginPage">
+  <h1>💬 Bondhu Chat</h1>
+  <input id="name" placeholder="তোমার নাম">
+  <input id="pass" type="password" placeholder="পাসওয়ার্ড">
+  <p id="msg"></p>
+  <div class="btns">
+    <button onclick="login()">লগইন</button>
+    <button onclick="signup()">নতুন অ্যাকাউন্ট</button>
+  </div>
+</div>
+
+<div id="chat">
+  <header>
+    <span id="who"></span>
+    <button onclick="logout()">বের হও</button>
+  </header>
+  <div id="messages"></div>
+  <div id="sendBox">
+    <input id="text" placeholder="মেসেজ লেখো..." onkeydown="if(event.key=='Enter')send()">
+    <button onclick="send()">পাঠাও</button>
+  </div>
+</div>
+
+<script>
+let me = localStorage.getItem('me');
+let users = JSON.parse(localStorage.getItem('users') || '{}');
+let msgs = JSON.parse(localStorage.getItem('msgs') || '[]');
+
+function save(){
+  localStorage.setItem('users', JSON.stringify(users));
+  localStorage.setItem('msgs', JSON.stringify(msgs));
+}
+function signup(){
+  let n = name.value.trim(), p = pass.value;
+  if(!n || p.length < 4){ msg.textContent = 'নাম দাও, পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'; return; }
+  if(users[n]){ msg.textContent = 'এই নামে অ্যাকাউন্ট আছে, লগইন করো'; return; }
+  users[n] = p; save();
+  enter(n);
+}
+function login(){
+  let n = name.value.trim(), p = pass.value;
+  if(users[n] !== p){ msg.textContent = 'নাম বা পাসওয়ার্ড ভুল। নতুন হলে আগে অ্যাকাউন্ট খোলো।'; return; }
+  enter(n);
+}
+function enter(n){
+  me = n;
+  localStorage.setItem('me', n);
+  loginPage.style.display = 'none';
+  chat.style.display = 'flex';
+  who.textContent = '💬 ' + n;
+  draw();
+}
+function logout(){
+  localStorage.removeItem('me');
+  location.reload();
+}
+function send(){
+  let t = text.value.trim();
+  if(!t) return;
+  msgs.push({from: me, text: t});
+  save(); text.value = ''; draw();
+}
+function draw(){
+  messages.innerHTML = msgs.map(m =>
+    `<div class="bubble"><small>${m.from}</small>${m.text}</div>`
+  ).join('');
+  messages.scrollTop = messages.scrollHeight;
+}
+if(me) enter(me);
+</script>
+</body>
+</html>
