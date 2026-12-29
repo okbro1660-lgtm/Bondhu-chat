@@ -30,6 +30,9 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
 #messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
 .bubble{background:#fff;padding:10px 14px;border-radius:14px;word-wrap:break-word;align-self:flex-start;max-width:85%;flex-shrink:0}
 .bubble.mine{background:#d9fdd3;align-self:flex-end}
+.meta{display:block;text-align:right;font-size:11px;color:#888;margin-top:4px}
+.tick{color:#888}
+.tick.seen{color:#2196f3;font-weight:bold}
 #sendBox{display:flex;gap:8px;padding:12px;background:#f0f0f0}
 #sendBox input{margin:0}
 </style>
@@ -161,6 +164,15 @@ function listenUsers(){
 function roomId(){
   return [me, other].sort().join('_');
 }
+function formatTime(t){
+  if(!t) return '';
+  const d = new Date(t);
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2,'0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + m + ' ' + ap;
+}
 function openChat(name){
   other = name;
   $('usersPage').style.display = 'none';
@@ -175,9 +187,24 @@ function openChat(name){
     s.forEach(c => {
       const m = c.val();
       if(!m) return;
+      if(m.from !== me && !m.seen){
+        db.ref('chats/' + roomId() + '/messages/' + c.key + '/seen').set(true);
+      }
       const bubble = document.createElement('div');
       bubble.className = 'bubble' + (m.from === me ? ' mine' : '');
-      bubble.textContent = m.text || '';
+      const txt = document.createElement('span');
+      txt.textContent = m.text || '';
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = formatTime(m.time) + ' ';
+      if(m.from === me){
+        const tick = document.createElement('span');
+        tick.className = 'tick' + (m.seen ? ' seen' : '');
+        tick.textContent = m.seen ? '✓✓' : '✓';
+        meta.appendChild(tick);
+      }
+      bubble.appendChild(txt);
+      bubble.appendChild(meta);
       box.appendChild(bubble);
     });
     box.scrollTop = box.scrollHeight;
@@ -209,7 +236,7 @@ function send(){
   if(!t || !other) return;
   $('text').value = '';
   db.ref('chats/' + roomId() + '/typing/' + me).set(false);
-  db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now()});
+  db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now(), seen: false});
 }
 
 /* ===== Call ===== */
