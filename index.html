@@ -81,6 +81,15 @@ body.dark .bubble{background:#1f2c34;color:#fff}
 body.dark .bubble.mine{background:#4c1d95;color:#fff}
 body.dark .meta{color:#bbb}
 body.dark #sendBox{background:#1a1a1a}
+#infoBtn{position:fixed;right:16px;bottom:96px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:30px;font-weight:bold;display:flex;justify-content:center;align-items:center;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:999;border:3px solid #fff}
+#infoBox{display:none;position:fixed;inset:0;background:#000a;z-index:1000;justify-content:center;align-items:center;padding:18px}
+#infoCard{background:#fff;color:#222;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;border-radius:24px;padding:26px;text-align:center}
+body.dark #infoCard{background:#1a1a1a;color:#fff}
+#infoCard h2{margin:6px 0 2px;font-size:28px}
+#infoCard h2 span{color:#7c3aed}
+.devName{font-size:19px;font-weight:bold;color:#7c3aed;margin:14px 0}
+.infoList{text-align:left;line-height:2;font-size:16px;margin:14px 0}
+.infoClose{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -158,6 +167,30 @@ body.dark #sendBox{background:#1a1a1a}
 </div>
 <audio id="remoteAudio" autoplay></audio>
 
+<div id="infoBtn" onclick="openInfo()">!</div>
+<div id="infoBox" onclick="if(event.target==this)closeInfo()">
+  <div id="infoCard">
+    <div style="font-size:54px">💬</div>
+    <h2>Bondhu <span>Chat</span></h2>
+    <div>Version 1.8</div>
+    <div class="devName">Developer: MR JACKSON</div>
+    <div class="infoList">
+      💬 Live Chat<br>
+      📞 Audio Call<br>
+      📹 Video Call<br>
+      🟢 Online / Offline<br>
+      ⌨️ Typing...<br>
+      ✓✓ Seen<br>
+      🔔 Unread Message Count<br>
+      🔍 Search<br>
+      🌙 Dark Mode<br>
+      👤 My Profile
+    </div>
+    <div>Made for easy chat and calls with friends.</div>
+    <button class="infoClose" onclick="closeInfo()">Close</button>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -176,7 +209,8 @@ let me = localStorage.getItem('me') || '';
 let other = '';
 let msgRef = null, typingRef = null, typingTimer = null;
 let lastSentText = '', lastSentTime = 0;
-
+function openInfo(){ $('infoBox').style.display='flex'; }
+function closeInfo(){ $('infoBox').style.display='none'; }
 function applyTheme(){
   const dark = localStorage.getItem('theme') === 'dark';
   document.body.classList.toggle('dark', dark);
@@ -189,7 +223,6 @@ function toggleTheme(){
   applyTheme();
 }
 applyTheme();
-
 function signup(){
   const n = $('uname').value.trim(), p = $('upass').value;
   if(!n || !p){ $('msg').textContent = 'Enter name and password'; return; }
