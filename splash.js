@@ -22,7 +22,7 @@
     '<div class="splashCircle" style="width:70px;height:70px;bottom:16%;left:10%;animation-delay:.4s"></div>' +
     '<div id="splashLogo">💬</div>' +
     '<div id="splashName">Bondhu Chat</div>' +
-    '<div id="splashTag">বন্ধুদের সাথে আড্ডা 💜</div>' +
+    '<div id="splashTag">Chat with your friends 💜</div>' +
     '<div id="splashDots">●●●</div>';
   document.body.appendChild(splash);
 
