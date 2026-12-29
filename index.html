@@ -98,6 +98,7 @@ const $ = id => document.getElementById(id);
 let me = localStorage.getItem('me') || '';
 let other = '';
 let msgRef = null, typingRef = null, typingTimer = null;
+let lastSentText = '', lastSentTime = 0;
 
 function signup(){
   const n = $('uname').value.trim(), p = $('upass').value;
@@ -186,6 +187,7 @@ function formatTime(t){
   return h + ':' + m + ' ' + ap;
 }
 function openChat(name){
+  if(other === name && $('chatPage').style.display === 'flex') return;
   other = name;
   $('usersPage').style.display = 'none';
   $('chatPage').style.display = 'flex';
@@ -197,9 +199,13 @@ function openChat(name){
   msgRef.on('value', s => {
     const box = $('messages');
     box.innerHTML = '';
+    let prevKey = '';
     s.forEach(c => {
       const m = c.val();
       if(!m) return;
+      const dupKey = m.from + '|' + m.text + '|' + Math.floor((m.time || 0) / 2000);
+      if(dupKey === prevKey) return;
+      prevKey = dupKey;
       if(m.from !== me && !m.seen){
         db.ref('chats/' + roomId() + '/messages/' + c.key + '/seen').set(true);
       }
@@ -248,6 +254,9 @@ function backToUsers(){
 function send(){
   const t = $('text').value.trim();
   if(!t || !other) return;
+  if(t === lastSentText && Date.now() - lastSentTime < 2000) return;
+  lastSentText = t;
+  lastSentTime = Date.now();
   $('text').value = '';
   db.ref('chats/' + roomId() + '/typing/' + me).set(false);
   db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now(), seen: false});
