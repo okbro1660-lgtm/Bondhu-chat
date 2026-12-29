@@ -22,6 +22,12 @@ button{padding:14px 20px;border:0;border-radius:12px;background:#7c3aed;color:#f
 #searchBox{display:none;margin:6px 18px;width:calc(100% - 36px)}
 .pillRow{padding:8px 18px}
 .pill{background:#7c3aed;color:#fff;border-radius:999px;padding:10px 22px;font-weight:bold}
+#profileRow{display:flex;align-items:center;gap:14px;margin:8px 18px;padding:12px 14px;background:#f3efff;border-radius:18px;cursor:pointer}
+#myCircle{width:54px;height:54px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:24px;flex-shrink:0;position:relative}
+#myCircle .dot{border-color:#f3efff}
+#myName{font-size:19px;font-weight:bold}
+.mySub{color:#666;font-size:14px;margin-top:2px}
+.profileArrow{margin-left:auto;font-size:26px;color:#7c3aed}
 #userList{flex:1;overflow-y:auto;padding:6px 18px}
 .userRow{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid #eee;cursor:pointer}
 .circle{width:58px;height:58px;border-radius:50%;background:#f3efff;border:2px solid #7c3aed;color:#7c3aed;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:24px;flex-shrink:0;position:relative}
@@ -51,14 +57,22 @@ header button{background:#fff;color:#7c3aed;padding:8px 12px}
 .tick.seen{color:#2196f3;font-weight:bold}
 #sendBox{display:flex;gap:8px;padding:12px;background:#f0f0f0}
 #sendBox input{margin:0}
-
-/* ===== Dark Mode ===== */
+.profileBody{flex:1;display:flex;flex-direction:column;align-items:center;padding:36px 24px;gap:10px}
+#profileCircle{width:116px;height:116px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:52px;position:relative}
+#profileCircle .dot{width:24px;height:24px;right:6px;bottom:6px}
+#profileName{font-size:28px;font-weight:bold;margin-top:8px}
+.profileStatus{color:#22c55e;font-size:16px}
+.profileBtn{width:100%;max-width:320px;margin-top:14px}
+.logoutBtn{background:#e53935}
 body.dark{background:#000}
 body.dark .card{background:#1a1a1a;color:#fff}
 body.dark input{background:#2a2a2a;color:#fff;border-color:#444}
 body.dark .page{background:#121212;color:#fff}
 body.dark #chatPage{background:#0b141a}
 body.dark .iconBtn{color:#fff}
+body.dark #profileRow{background:#2a1a4a}
+body.dark #myCircle .dot{border-color:#2a1a4a}
+body.dark .mySub{color:#bbb}
 body.dark .userRow{border-bottom-color:#2a2a2a}
 body.dark .circle{background:#2a1a4a}
 body.dark .dot{border-color:#121212}
@@ -92,11 +106,30 @@ body.dark #sendBox{background:#1a1a1a}
     </div>
   </div>
   <input id="searchBox" placeholder="Search..." oninput="filterUsers()">
+  <div id="profileRow" onclick="openProfile()">
+    <div id="myCircle"><span id="myLetter">?</span><div class="dot on"></div></div>
+    <div>
+      <div id="myName">My Profile</div>
+      <div class="mySub">🟢 Online</div>
+    </div>
+    <div class="profileArrow">›</div>
+  </div>
   <div class="pillRow"><button class="pill">💬 Chats</button></div>
   <div id="userList"></div>
 </div>
 
-<div class="page" id="chatPage">
+<div class="page" id="profilePage">
+  <header>
+    <span><button onclick="closeProfile()">⬅</button> My Profile</span>
+  </header>
+  <div class="profileBody">
+    <div id="profileCircle"><span id="profileLetter">?</span><div class="dot on"></div></div>
+    <div id="profileName"></div>
+    <div class="profileStatus">🟢 Online</div>
+    <button class="profileBtn" id="themeBtn2" onclick="toggleTheme()">🌙 Dark Mode</button>
+    <button class="profileBtn logoutBtn" onclick="logout()">Logout</button>
+  </div>
+</div><div class="page" id="chatPage">
   <header>
     <span>
       <button onclick="backToUsers()">⬅</button>
@@ -148,6 +181,7 @@ function applyTheme(){
   const dark = localStorage.getItem('theme') === 'dark';
   document.body.classList.toggle('dark', dark);
   $('themeBtn').textContent = dark ? '☀️' : '🌙';
+  $('themeBtn2').textContent = dark ? '☀️ Light Mode' : '🌙 Dark Mode';
 }
 function toggleTheme(){
   const dark = document.body.classList.contains('dark');
@@ -189,20 +223,29 @@ function filterUsers(){
     r.style.display = r.dataset.name.toLowerCase().includes(q) ? 'flex' : 'none';
   });
 }
-
+function openProfile(){
+  $('usersPage').style.display = 'none';
+  $('profilePage').style.display = 'flex';
+}
+function closeProfile(){
+  $('profilePage').style.display = 'none';
+  $('usersPage').style.display = 'flex';
+}
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
+  $('myName').textContent = me;
+  $('myLetter').textContent = me.charAt(0).toUpperCase();
+  $('profileName').textContent = me;
+  $('profileLetter').textContent = me.charAt(0).toUpperCase();
   const onlineRef = db.ref('users/' + me + '/online');
   onlineRef.onDisconnect().set(false);
   onlineRef.set(true);
   listenUsers();
   listenCalls();
 }
-function roomIdWith(name){
-  return [me, name].sort().join('_');
-}
+function roomIdWith(name){ return [me, name].sort().join('_'); }
 function formatTime(t){
   if(!t) return '';
   const d = new Date(t);
@@ -275,13 +318,12 @@ function listenUsers(){
     });
   });
 }
-function roomId(){
-  return roomIdWith(other);
-}
+function roomId(){ return roomIdWith(other); }
 function openChat(name){
   if(other === name && $('chatPage').style.display === 'flex') return;
   other = name;
   $('usersPage').style.display = 'none';
+  $('profilePage').style.display = 'none';
   $('chatPage').style.display = 'flex';
   $('chatWith').textContent = other;
   $('typingText').textContent = '';
@@ -362,8 +404,6 @@ function send(){
   db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now(), seen: false});
   db.ref('chats/' + roomId() + '/unread/' + other).transaction(v => (v || 0) + 1);
 }
-
-/* ===== Call ===== */
 let pc = null, localStream = null, callId = null, isCaller = false, ringingId = '';
 let pendingVideo = false;
 const servers = {iceServers:[
@@ -371,7 +411,6 @@ const servers = {iceServers:[
   {urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject'},
   {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'}
 ]};
-
 async function getMedia(video){
   localStream = await navigator.mediaDevices.getUserMedia({
     audio: true,
@@ -470,7 +509,6 @@ function endLocal(text){
   callId = null;
   ringingId = '';
 }
-
 if(me) enter();
 </script>
 </body>
