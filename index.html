@@ -18,7 +18,11 @@ header{background:#0b6b5d;color:#fff;padding:12px 14px;display:flex;justify-cont
 header button{background:#fff;color:#0b6b5d;padding:8px 12px}
 #userList{flex:1;overflow-y:auto;padding:12px}
 .userRow{background:#fff;padding:16px;margin:8px 0;border-radius:14px;font-size:18px;cursor:pointer;display:flex;align-items:center;gap:12px}
-.circle{width:44px;height:44px;border-radius:50%;background:#0b6b5d;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:20px;flex-shrink:0}
+.circle{width:44px;height:44px;border-radius:50%;background:#0b6b5d;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
+.dot{width:13px;height:13px;border-radius:50%;background:#bbb;border:2px solid #fff;position:absolute;right:0;bottom:0}
+.dot.on{background:#25d366}
+.status{font-size:13px;color:#888}
+#typingText{font-size:13px;color:#c8f7dc;display:block}
 #callBar{display:none;background:#123c35;color:#fff;padding:14px;text-align:center}
 #callBar button{margin:6px}
 #acceptBtn{background:#25d366}
@@ -56,6 +60,7 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
     <span>
       <button onclick="backToUsers()">⬅</button>
       <span id="chatWith"></span>
+      <span id="typingText"></span>
     </span>
     <button onclick="startCall()">📞 Call</button>
   </header>
@@ -66,7 +71,7 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
   </div>
   <div id="messages"></div>
   <div id="sendBox">
-    <input id="text" placeholder="Type a message..." onkeydown="if(event.key=='Enter')send()">
+    <input id="text" placeholder="Type a message..." oninput="iAmTyping()" onkeydown="if(event.key=='Enter')send()">
     <button onclick="send()">Send</button>
   </div>
 </div>
@@ -88,7 +93,7 @@ const db = firebase.database();
 const $ = id => document.getElementById(id);
 let me = localStorage.getItem('me') || '';
 let other = '';
-let msgRef = null;
+let msgRef = null, typingRef = null, typingTimer = null;
 
 function signup(){
   const n = $('uname').value.trim(), p = $('upass').value;
@@ -106,13 +111,20 @@ function login(){
     me = n; enter();
   });
 }
-function logout(){ localStorage.removeItem('me'); location.reload(); }
+function logout(){
+  db.ref('users/' + me + '/online').set(false);
+  localStorage.removeItem('me');
+  location.reload();
+}
 
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
   $('who').textContent = me;
+  const onlineRef = db.ref('users/' + me + '/online');
+  onlineRef.onDisconnect().set(false);
+  onlineRef.set(true);
   listenUsers();
   listenCalls();
 }
@@ -122,15 +134,25 @@ function listenUsers(){
     list.innerHTML = '';
     s.forEach(c => {
       if(c.key === me) return;
+      const u = c.val() || {};
       const row = document.createElement('div');
       row.className = 'userRow';
       const circle = document.createElement('div');
       circle.className = 'circle';
       circle.textContent = c.key.charAt(0).toUpperCase();
-      const name = document.createElement('span');
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (u.online ? ' on' : '');
+      circle.appendChild(dot);
+      const box = document.createElement('div');
+      const name = document.createElement('div');
       name.textContent = c.key;
+      const status = document.createElement('div');
+      status.className = 'status';
+      status.textContent = u.online ? 'Online' : 'Offline';
+      box.appendChild(name);
+      box.appendChild(status);
       row.appendChild(circle);
-      row.appendChild(name);
+      row.appendChild(box);
       row.onclick = () => openChat(c.key);
       list.appendChild(row);
     });
@@ -144,6 +166,7 @@ function openChat(name){
   $('usersPage').style.display = 'none';
   $('chatPage').style.display = 'flex';
   $('chatWith').textContent = other;
+  $('typingText').textContent = '';
   if(msgRef) msgRef.off();
   msgRef = db.ref('chats/' + roomId() + '/messages').limitToLast(100);
   msgRef.on('value', s => {
@@ -159,9 +182,24 @@ function openChat(name){
     });
     box.scrollTop = box.scrollHeight;
   });
+  if(typingRef) typingRef.off();
+  typingRef = db.ref('chats/' + roomId() + '/typing/' + other);
+  typingRef.on('value', s => {
+    $('typingText').textContent = s.val() ? 'typing...' : '';
+  });
+}
+function iAmTyping(){
+  if(!other) return;
+  const ref = db.ref('chats/' + roomId() + '/typing/' + me);
+  ref.set(true);
+  ref.onDisconnect().set(false);
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => ref.set(false), 1500);
 }
 function backToUsers(){
   if(msgRef) msgRef.off();
+  if(typingRef) typingRef.off();
+  if(other) db.ref('chats/' + roomId() + '/typing/' + me).set(false);
   other = '';
   $('chatPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
@@ -170,6 +208,7 @@ function send(){
   const t = $('text').value.trim();
   if(!t || !other) return;
   $('text').value = '';
+  db.ref('chats/' + roomId() + '/typing/' + me).set(false);
   db.ref('chats/' + roomId() + '/messages').push({from: me, text: t, time: Date.now()});
 }
 
