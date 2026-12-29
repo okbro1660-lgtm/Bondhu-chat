@@ -10,21 +10,33 @@ body{margin:0;background:#e8ddd3;display:flex;justify-content:center;align-items
 .card{background:#fff;width:92%;max-width:420px;border-radius:24px;padding:28px;box-shadow:0 4px 20px #0002}
 h1{text-align:center;margin:0 0 24px}
 input{width:100%;padding:14px;margin:8px 0;border:1px solid #bbb;border-radius:12px;font-size:16px}
-button{padding:14px 20px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-size:16px;cursor:pointer}
+button{padding:14px 20px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:16px;cursor:pointer}
 .btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
 #msg{color:red;text-align:center;min-height:24px}
-.page{display:none;height:100vh;width:100%;max-width:520px;background:#ece5dd;flex-direction:column}
-header{background:#0b6b5d;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:8px}
-header button{background:#fff;color:#0b6b5d;padding:8px 12px}
-#userList{flex:1;overflow-y:auto;padding:12px}
-.userRow{background:#fff;padding:16px;margin:8px 0;border-radius:14px;font-size:18px;cursor:pointer;display:flex;align-items:center;gap:12px}
-.circle{width:44px;height:44px;border-radius:50%;background:#0b6b5d;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:20px;flex-shrink:0;position:relative}
-.dot{width:13px;height:13px;border-radius:50%;background:#bbb;border:2px solid #fff;position:absolute;right:0;bottom:0}
-.dot.on{background:#25d366}
-.status{font-size:13px;color:#888}
-.badge{margin-left:auto;background:#e53935;color:#fff;min-width:26px;height:26px;border-radius:13px;display:none;justify-content:center;align-items:center;font-size:14px;font-weight:bold;padding:0 7px}
-#typingText{font-size:13px;color:#c8f7dc;display:block}
-#callBar{display:none;background:#123c35;color:#fff;padding:14px;text-align:center}
+.page{display:none;height:100vh;width:100%;max-width:520px;background:#fff;flex-direction:column}
+#chatPage{background:#ece5dd}
+.homeHead{padding:18px 18px 8px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:26px;font-weight:bold}
+.logo span{color:#7c3aed}
+.iconBtn{background:none;color:#222;font-size:24px;padding:6px}
+#searchBox{display:none;margin:6px 18px}
+.pillRow{padding:8px 18px}
+.pill{background:#7c3aed;color:#fff;border-radius:999px;padding:10px 22px;font-weight:bold}
+#userList{flex:1;overflow-y:auto;padding:6px 18px}
+.userRow{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid #eee;cursor:pointer}
+.circle{width:58px;height:58px;border-radius:50%;background:#f3efff;border:2px solid #7c3aed;color:#7c3aed;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:24px;flex-shrink:0;position:relative}
+.dot{width:15px;height:15px;border-radius:50%;background:#bbb;border:2px solid #fff;position:absolute;right:1px;bottom:1px}
+.dot.on{background:#22c55e}
+.mid{flex:1;min-width:0}
+.uName{font-size:18px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastMsg{color:#666;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.right{text-align:right;flex-shrink:0}
+.uTime{color:#666;font-size:13px}
+.badge{margin:6px 0 0 auto;background:#7c3aed;color:#fff;min-width:24px;height:24px;border-radius:12px;display:none;justify-content:center;align-items:center;font-size:13px;font-weight:bold;padding:0 7px}
+header{background:#7c3aed;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:18px;gap:8px}
+header button{background:#fff;color:#7c3aed;padding:8px 12px}
+#typingText{font-size:13px;color:#e9d5ff;display:block}
+#callBar{display:none;background:#3b1470;color:#fff;padding:14px;text-align:center}
 #callBar button{margin:6px}
 #acceptBtn{background:#25d366}
 #hangBtn{background:#e53935}
@@ -33,7 +45,7 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
 #localVideo{position:absolute;right:10px;bottom:10px;width:28%;border-radius:12px;border:2px solid #fff}
 #messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
 .bubble{background:#fff;padding:10px 14px;border-radius:14px;word-wrap:break-word;align-self:flex-start;max-width:85%;flex-shrink:0}
-.bubble.mine{background:#d9fdd3;align-self:flex-end}
+.bubble.mine{background:#ede9fe;align-self:flex-end}
 .meta{display:block;text-align:right;font-size:11px;color:#888;margin-top:4px}
 .tick{color:#888}
 .tick.seen{color:#2196f3;font-weight:bold}
@@ -55,10 +67,15 @@ header button{background:#fff;color:#0b6b5d;padding:8px 12px}
 </div>
 
 <div class="page" id="usersPage">
-  <header>
-    <span id="who"></span>
-    <button onclick="logout()">Logout</button>
-  </header>
+  <div class="homeHead">
+    <div class="logo">💬 Bondhu <span>Chat</span></div>
+    <div>
+      <button class="iconBtn" onclick="toggleSearch()">🔍</button>
+      <button class="iconBtn" onclick="logout()">⋮</button>
+    </div>
+  </div>
+  <input id="searchBox" placeholder="Search..." oninput="filterUsers()">
+  <div class="pillRow"><button class="pill">💬 Chats</button></div>
   <div id="userList"></div>
 </div>
 
@@ -127,16 +144,27 @@ function login(){
   });
 }
 function logout(){
+  if(!confirm('Logout?')) return;
   db.ref('users/' + me + '/online').set(false);
   localStorage.removeItem('me');
   location.reload();
+}
+function toggleSearch(){
+  const b = $('searchBox');
+  b.style.display = b.style.display === 'block' ? 'none' : 'block';
+  if(b.style.display === 'block') b.focus();
+}
+function filterUsers(){
+  const q = $('searchBox').value.toLowerCase();
+  document.querySelectorAll('.userRow').forEach(r => {
+    r.style.display = r.dataset.name.toLowerCase().includes(q) ? 'flex' : 'none';
+  });
 }
 
 function enter(){
   localStorage.setItem('me', me);
   $('loginPage').style.display = 'none';
   $('usersPage').style.display = 'flex';
-  $('who').textContent = me;
   const onlineRef = db.ref('users/' + me + '/online');
   onlineRef.onDisconnect().set(false);
   onlineRef.set(true);
@@ -145,6 +173,23 @@ function enter(){
 }
 function roomIdWith(name){
   return [me, name].sort().join('_');
+}
+function formatTime(t){
+  if(!t) return '';
+  const d = new Date(t);
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2,'0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return h + ':' + m + ' ' + ap;
+}
+function formatListTime(t){
+  if(!t) return '';
+  const d = new Date(t), now = new Date();
+  if(d.toDateString() === now.toDateString()) return formatTime(t);
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if(d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.getDate() + '/' + (d.getMonth()+1) + '/' + d.getFullYear();
 }
 function listenUsers(){
   db.ref('users').on('value', s => {
@@ -155,25 +200,34 @@ function listenUsers(){
       const u = c.val() || {};
       const row = document.createElement('div');
       row.className = 'userRow';
+      row.dataset.name = c.key;
       const circle = document.createElement('div');
       circle.className = 'circle';
       circle.textContent = c.key.charAt(0).toUpperCase();
       const dot = document.createElement('div');
       dot.className = 'dot' + (u.online ? ' on' : '');
       circle.appendChild(dot);
-      const box = document.createElement('div');
+      const mid = document.createElement('div');
+      mid.className = 'mid';
       const name = document.createElement('div');
+      name.className = 'uName';
       name.textContent = c.key;
-      const status = document.createElement('div');
-      status.className = 'status';
-      status.textContent = u.online ? 'Online' : 'Offline';
-      box.appendChild(name);
-      box.appendChild(status);
+      const last = document.createElement('div');
+      last.className = 'lastMsg';
+      last.textContent = u.online ? 'Online' : 'Offline';
+      mid.appendChild(name);
+      mid.appendChild(last);
+      const right = document.createElement('div');
+      right.className = 'right';
+      const time = document.createElement('div');
+      time.className = 'uTime';
       const badge = document.createElement('div');
       badge.className = 'badge';
+      right.appendChild(time);
+      right.appendChild(badge);
       row.appendChild(circle);
-      row.appendChild(box);
-      row.appendChild(badge);
+      row.appendChild(mid);
+      row.appendChild(right);
       row.onclick = () => openChat(c.key);
       list.appendChild(row);
       db.ref('chats/' + roomIdWith(c.key) + '/unread/' + me).on('value', snap => {
@@ -181,20 +235,19 @@ function listenUsers(){
         badge.textContent = count;
         badge.style.display = count > 0 ? 'flex' : 'none';
       });
+      db.ref('chats/' + roomIdWith(c.key) + '/messages').limitToLast(1).on('value', snap => {
+        snap.forEach(m => {
+          const v = m.val();
+          if(!v) return;
+          last.textContent = (v.from === me ? 'You: ' : '') + (v.text || '');
+          time.textContent = formatListTime(v.time);
+        });
+      });
     });
   });
 }
 function roomId(){
   return roomIdWith(other);
-}
-function formatTime(t){
-  if(!t) return '';
-  const d = new Date(t);
-  let h = d.getHours();
-  const m = String(d.getMinutes()).padStart(2,'0');
-  const ap = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return h + ':' + m + ' ' + ap;
 }
 function openChat(name){
   if(other === name && $('chatPage').style.display === 'flex') return;
