@@ -69,17 +69,21 @@
     if(!el) return '';
     return el.textContent.replace('👑','').replace('✔','').trim();
   }
+  function cannotBlock(name){
+    return name === me || name === ADMIN || name === 'BondhuBot';
+  }
 
   setInterval(function(){
     var card = document.getElementById('visitCard');
     var name = visitingName();
-    if(card && name && name !== me && !document.getElementById('visitBlock')){
+    if(card && name && !cannotBlock(name) && !document.getElementById('visitBlock')){
       var btn = document.createElement('button');
       btn.id = 'visitBlock';
       btn.className = 'visitBtn';
       btn.style.background = '#e53935';
       btn.onclick = function(){
         var n = visitingName();
+        if(cannotBlock(n)) return;
         if(blocked[n]){
           db.ref('users/' + me + '/blocked/' + n).remove();
           alert('✅ ' + n + ' unblocked');
@@ -95,7 +99,7 @@
     var blockBtn = document.getElementById('visitBlock');
     if(blockBtn){
       blockBtn.textContent = blocked[name] ? '✅ Unblock' : '🚫 Block';
-      blockBtn.style.display = name === me ? 'none' : 'block';
+      blockBtn.style.display = cannotBlock(name) ? 'none' : 'block';
     }
 
     document.querySelectorAll('.userRow').forEach(function(row){
