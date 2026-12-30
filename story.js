@@ -1,71 +1,223 @@
 (function(){
   var style = document.createElement('style');
   style.textContent =
-    '#adBox{display:none;position:fixed;inset:0;background:linear-gradient(160deg,#7c3aed,#312e81);z-index:4000;overflow:hidden;max-width:520px;margin:0 auto;color:#fff;text-align:center}' +
-    '#adClose{position:absolute;top:16px;right:16px;background:#fff;color:#7c3aed;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;z-index:5}' +
-    '#adBadge{position:absolute;top:22px;left:18px;background:#f59e0b;color:#fff;padding:6px 14px;border-radius:999px;font-weight:bold;font-size:14px}' +
-    '.adSlide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px;opacity:0;animation:adSlideShow 12s ease infinite}' +
-    '.adIcon{font-size:110px;animation:adBounce 1s ease infinite alternate}' +
-    '.adHead{font-size:42px;font-weight:bold;margin-top:16px;line-height:1.2}' +
-    '.adSub{font-size:20px;color:#e9d5ff;margin-top:12px;line-height:1.5}' +
-    '#adJoin{position:absolute;left:50%;transform:translateX(-50%);bottom:15%;background:#f59e0b;color:#fff;border:0;border-radius:999px;padding:16px 42px;font-size:22px;font-weight:bold;cursor:pointer;animation:adJoinPulse 1s ease infinite alternate;z-index:5}' +
-    '.adFriend{position:absolute;bottom:4%;font-size:52px;animation:adWalk 8s linear infinite}' +
-    '.adHeart{position:absolute;font-size:26px;opacity:0;animation:adHeartFloat 4s ease infinite}' +
-    '@keyframes adSlideShow{0%{opacity:0;transform:scale(.85)}4%,21%{opacity:1;transform:scale(1)}25%,100%{opacity:0;transform:scale(1.08)}}' +
-    '@keyframes adBounce{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-18px) rotate(4deg)}}' +
-    '@keyframes adJoinPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.1)}}' +
-    '@keyframes adWalk{from{left:-70px}to{left:110%}}' +
-    '@keyframes adHeartFloat{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(-140px)}}';
+    '#gameBox{display:none;position:fixed;inset:0;background:#111827;z-index:4000;overflow-y:auto;max-width:520px;margin:0 auto;color:#fff;text-align:center;padding:20px}' +
+    '#gameClose{position:absolute;top:16px;right:16px;background:#7c3aed;color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer}' +
+    '.gameTab{background:#374151;color:#fff;border:0;border-radius:999px;padding:11px 18px;font-size:16px;margin:4px;cursor:pointer}' +
+    '.gameTab.active{background:#7c3aed}' +
+    '#tttGrid{display:grid;grid-template-columns:repeat(3,86px);gap:8px;justify-content:center;margin:18px 0}' +
+    '.tttCell{width:86px;height:86px;font-size:42px;background:#1f2937;color:#fff;border:2px solid #7c3aed;border-radius:16px;cursor:pointer}' +
+    '.gameBtn{background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:13px 26px;font-size:17px;cursor:pointer;margin-top:12px}' +
+    '#snakeCanvas{background:#000;border:2px solid #7c3aed;border-radius:12px;max-width:92vw}' +
+    '.snakePad{display:grid;grid-template-columns:repeat(3,62px);gap:6px;justify-content:center;margin-top:12px}' +
+    '.snakeKey{background:#374151;color:#fff;border:0;border-radius:12px;height:54px;font-size:22px;cursor:pointer}' +
+    '#memGrid{display:grid;grid-template-columns:repeat(4,70px);gap:8px;justify-content:center;margin:18px 0}' +
+    '.memCard{width:70px;height:70px;font-size:34px;background:#7c3aed;border:0;border-radius:14px;cursor:pointer}';
   document.head.appendChild(style);
 
   var box = document.createElement('div');
-  box.id = 'adBox';
+  box.id = 'gameBox';
   box.innerHTML =
-    '<div id="adBadge">📣 AD</div>' +
-    '<button id="adClose">✕</button>' +
-    '<div class="adSlide" style="animation-delay:0s">' +
-      '<div class="adIcon">💬</div>' +
-      '<div class="adHead">Bondhu Chat</div>' +
-      '<div class="adSub">Chat with your friends<br>anytime, anywhere! 💜</div>' +
-    '</div>' +
-    '<div class="adSlide" style="animation-delay:3s">' +
-      '<div class="adIcon">👥</div>' +
-      '<div class="adHead">Group Chat</div>' +
-      '<div class="adSub">All your friends<br>in one group! 🎉</div>' +
-    '</div>' +
-    '<div class="adSlide" style="animation-delay:6s">' +
-      '<div class="adIcon">📹</div>' +
-      '<div class="adHead">Video Call</div>' +
-      '<div class="adSub">See your friends<br>face to face! 😀</div>' +
-    '</div>' +
-    '<div class="adSlide" style="animation-delay:9s">' +
-      '<div class="adIcon">🎮</div>' +
-      '<div class="adHead">Games & Fun</div>' +
-      '<div class="adSub">Play, laugh and<br>enjoy together! 🏆</div>' +
-    '</div>' +
-    '<div class="adHeart" style="left:22%;bottom:30%">💜</div>' +
-    '<div class="adHeart" style="left:68%;bottom:28%;animation-delay:1.3s">❤️</div>' +
-    '<div class="adHeart" style="left:45%;bottom:26%;animation-delay:2.4s">⭐</div>' +
-    '<button id="adJoin">Join Now! 🚀</button>' +
-    '<div class="adFriend" style="animation-delay:0s">🚶</div>' +
-    '<div class="adFriend" style="animation-delay:2.6s;font-size:46px">🚶‍♀️</div>' +
-    '<div class="adFriend" style="animation-delay:5.2s;font-size:44px">🧒</div>';
+    '<button id="gameClose">✕</button>' +
+    '<h2 style="margin:6px 0 14px">🎮 Games</h2>' +
+    '<button class="gameTab active" id="tabTtt">❌⭕ Tic Tac Toe</button>' +
+    '<button class="gameTab" id="tabSnake">🐍 Snake</button>' +
+    '<button class="gameTab" id="tabMem">🧠 Memory</button>' +
+    '<div id="gameTtt"></div>' +
+    '<div id="gameSnake" style="display:none"></div>' +
+    '<div id="gameMem" style="display:none"></div>';
   document.body.appendChild(box);
+  document.getElementById('gameClose').onclick = function(){
+    box.style.display = 'none';
+    stopSnake();
+  };
 
-  function closeAd(){ box.style.display = 'none'; }
-  document.getElementById('adClose').onclick = closeAd;
-  document.getElementById('adJoin').onclick = closeAd;
+  function showGame(name){
+    ['Ttt','Snake','Mem'].forEach(function(g){
+      document.getElementById('game' + g).style.display = g === name ? 'block' : 'none';
+      document.getElementById('tab' + g).classList.toggle('active', g === name);
+    });
+    if(name !== 'Snake') stopSnake();
+  }
+  document.getElementById('tabTtt').onclick = function(){ showGame('Ttt'); };
+  document.getElementById('tabSnake').onclick = function(){ showGame('Snake'); };
+  document.getElementById('tabMem').onclick = function(){ showGame('Mem'); };
 
-  document.addEventListener('click', function(e){
-    var el = e.target;
-    for(var i = 0; i < 4 && el; i++){
-      var text = (el.textContent || '').trim();
-      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : {top:999};
-      if(text.indexOf('Bondhu') !== -1 && text.indexOf('Chat') !== -1 && rect.top < 170){
-        box.style.display = 'block';
-        return;
-      }
-      el = el.parentNode;
+  var menuBtn = document.createElement('button');
+  menuBtn.textContent = '🎮 Games';
+  menuBtn.onclick = function(){
+    closeMenu();
+    box.style.display = 'block';
+  };
+  document.getElementById('topMenu').appendChild(menuBtn);
+
+  // Tic Tac Toe
+  var tttBox = document.getElementById('gameTtt');
+  var board, gameOver;
+  var wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  function winner(b){
+    for(var i = 0; i < wins.length; i++){
+      var w = wins[i];
+      if(b[w[0]] && b[w[0]] === b[w[1]] && b[w[1]] === b[w[2]]) return b[w[0]];
     }
-  }, true);
+    return b.indexOf('') === -1 ? 'draw' : '';
+  }
+  function drawTtt(msg){
+    tttBox.innerHTML = '<h3>' + msg + '</h3>';
+    var grid = document.createElement('div');
+    grid.id = 'tttGrid';
+    board.forEach(function(v, i){
+      var c = document.createElement('button');
+      c.className = 'tttCell';
+      c.textContent = v;
+      c.onclick = function(){ playTtt(i); };
+      grid.appendChild(c);
+    });
+    tttBox.appendChild(grid);
+    var again = document.createElement('button');
+    again.className = 'gameBtn';
+    again.textContent = '🔄 Play Again';
+    again.onclick = startTtt;
+    tttBox.appendChild(again);
+  }
+  function botMove(){
+    var empty = board.map(function(v,i){ return v ? -1 : i; }).filter(function(i){ return i >= 0; });
+    for(var s = 0; s < 2; s++){
+      var mark = s === 0 ? '⭕' : '❌';
+      for(var j = 0; j < empty.length; j++){
+        var copy = board.slice();
+        copy[empty[j]] = mark;
+        if(winner(copy) === mark) return empty[j];
+      }
+    }
+    if(board[4] === '') return 4;
+    return empty[Math.floor(Math.random() * empty.length)];
+  }
+  function playTtt(i){
+    if(gameOver || board[i]) return;
+    board[i] = '❌';
+    var w = winner(board);
+    if(w){ gameOver = true; drawTtt(w === 'draw' ? '🤝 Draw!' : '🎉 You Win!'); return; }
+    board[botMove()] = '⭕';
+    w = winner(board);
+    if(w){ gameOver = true; drawTtt(w === 'draw' ? '🤝 Draw!' : '🤖 Computer Wins!'); return; }
+    drawTtt('Your turn ❌');
+  }
+  function startTtt(){
+    board = ['','','','','','','','',''];
+    gameOver = false;
+    drawTtt('Your turn ❌');
+  }
+  startTtt();
+
+  // Snake
+  var snakeBox = document.getElementById('gameSnake');
+  snakeBox.innerHTML =
+    '<h3 id="snakeScore">Score: 0</h3>' +
+    '<canvas id="snakeCanvas" width="300" height="300"></canvas>' +
+    '<div class="snakePad">' +
+      '<span></span><button class="snakeKey" data-dir="up">⬆️</button><span></span>' +
+      '<button class="snakeKey" data-dir="left">⬅️</button>' +
+      '<button class="snakeKey" data-dir="down">⬇️</button>' +
+      '<button class="snakeKey" data-dir="right">➡️</button>' +
+    '</div>' +
+    '<button class="gameBtn" id="snakeStart">▶️ Start</button>';
+  var snake, food, dir, snakeTimer = null, score;
+  function drawSnake(){
+    var ctx = document.getElementById('snakeCanvas').getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0,0,300,300);
+    ctx.font = '18px serif';
+    ctx.fillText('🍎', food.x * 20, food.y * 20 + 18);
+    snake.forEach(function(p, i){
+      ctx.fillStyle = i === 0 ? '#a78bfa' : '#7c3aed';
+      ctx.fillRect(p.x * 20 + 1, p.y * 20 + 1, 18, 18);
+    });
+    document.getElementById('snakeScore').textContent = 'Score: ' + score;
+  }
+  function stepSnake(){
+    var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+    if(head.x < 0 || head.y < 0 || head.x > 14 || head.y > 14 ||
+       snake.some(function(p){ return p.x === head.x && p.y === head.y; })){
+      stopSnake();
+      document.getElementById('snakeScore').textContent = '💀 Game Over! Score: ' + score;
+      return;
+    }
+    snake.unshift(head);
+    if(head.x === food.x && head.y === food.y){
+      score++;
+      food = {x: Math.floor(Math.random()*15), y: Math.floor(Math.random()*15)};
+    }else{
+      snake.pop();
+    }
+    drawSnake();
+  }
+  function stopSnake(){
+    if(snakeTimer){ clearInterval(snakeTimer); snakeTimer = null; }
+  }
+  document.getElementById('snakeStart').onclick = function(){
+    snake = [{x:7,y:7},{x:6,y:7},{x:5,y:7}];
+    food = {x:10,y:7};
+    dir = {x:1,y:0};
+    score = 0;
+    stopSnake();
+    drawSnake();
+    snakeTimer = setInterval(stepSnake, 220);
+  };
+  snakeBox.querySelectorAll('.snakeKey').forEach(function(k){
+    k.onclick = function(){
+      var d = k.dataset.dir;
+      if(d === 'up' && dir.y !== 1) dir = {x:0,y:-1};
+      if(d === 'down' && dir.y !== -1) dir = {x:0,y:1};
+      if(d === 'left' && dir.x !== 1) dir = {x:-1,y:0};
+      if(d === 'right' && dir.x !== -1) dir = {x:1,y:0};
+    };
+  });
+  snake = [{x:7,y:7}]; food = {x:10,y:7}; dir = {x:1,y:0}; score = 0;
+  drawSnake();
+
+  // Memory
+  var memBox = document.getElementById('gameMem');
+  var firstCard = null, lockMem = false, matched = 0;
+  function startMem(){
+    var icons = ['🍎','🍌','🍇','🍓','🐶','🐱','⚽','🚀'];
+    var cards = icons.concat(icons).sort(function(){ return Math.random() - 0.5; });
+    firstCard = null; lockMem = false; matched = 0;
+    memBox.innerHTML = '<h3 id="memMsg">Find the pairs! 🧠</h3>';
+    var grid = document.createElement('div');
+    grid.id = 'memGrid';
+    cards.forEach(function(icon){
+      var c = document.createElement('button');
+      c.className = 'memCard';
+      c.textContent = '❓';
+      c.dataset.icon = icon;
+      c.onclick = function(){
+        if(lockMem || c.dataset.open) return;
+        c.textContent = icon;
+        c.dataset.open = '1';
+        if(!firstCard){ firstCard = c; return; }
+        if(firstCard.dataset.icon === icon){
+          matched++;
+          firstCard = null;
+          if(matched === 8) document.getElementById('memMsg').textContent = '🎉 You Win!';
+        }else{
+          lockMem = true;
+          var a = firstCard;
+          firstCard = null;
+          setTimeout(function(){
+            a.textContent = '❓'; delete a.dataset.open;
+            c.textContent = '❓'; delete c.dataset.open;
+            lockMem = false;
+          }, 700);
+        }
+      };
+      grid.appendChild(c);
+    });
+    memBox.appendChild(grid);
+    var again = document.createElement('button');
+    again.className = 'gameBtn';
+    again.textContent = '🔄 Play Again';
+    again.onclick = startMem;
+    memBox.appendChild(again);
+  }
+  startMem();
 })();
