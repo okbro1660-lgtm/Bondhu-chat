@@ -1,62 +1,71 @@
 (function(){
   var style = document.createElement('style');
   style.textContent =
-    '#storyBox{display:none;position:fixed;inset:0;background:linear-gradient(180deg,#a5d8ff 0%,#e0f2fe 55%,#bbf7d0 55%,#86efac 100%);z-index:4000;overflow:hidden;max-width:520px;margin:0 auto}' +
-    '#storyClose{position:absolute;top:16px;right:16px;background:#7c3aed;color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;z-index:5}' +
-    '#storyTitle{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:34px;font-weight:bold;color:#4c1d95;animation:storyTitlePop 1s ease both}' +
-    '.storySun{position:absolute;top:80px;right:34px;font-size:56px;animation:storySpin 9s linear infinite}' +
-    '.storyCloud{position:absolute;font-size:52px;animation:storyCloudMove 14s linear infinite}' +
-    '.storyFriend{position:absolute;bottom:19%;font-size:64px;animation:storyWalk 7s linear infinite}' +
-    '.storyBubble{position:absolute;background:#fff;color:#333;padding:9px 14px;border-radius:16px;font-size:16px;font-weight:bold;opacity:0;animation:storyBubblePop 7s ease infinite;box-shadow:0 3px 10px #0003;white-space:nowrap}' +
-    '.storyHeart{position:absolute;font-size:28px;opacity:0;animation:storyHeartFloat 4s ease infinite}' +
-    '#storyPhone{position:absolute;left:50%;bottom:38%;transform:translateX(-50%);font-size:74px;animation:storyPhoneBounce 1s ease infinite alternate}' +
-    '.storyTree{position:absolute;bottom:16%;font-size:70px}' +
-    '@keyframes storyTitlePop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}' +
-    '@keyframes storySpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}' +
-    '@keyframes storyCloudMove{from{left:-90px}to{left:110%}}' +
-    '@keyframes storyWalk{0%{left:-80px;transform:translateY(0)}25%{transform:translateY(-12px)}50%{transform:translateY(0)}75%{transform:translateY(-12px)}100%{left:110%;transform:translateY(0)}}' +
-    '@keyframes storyBubblePop{0%,100%{opacity:0;transform:scale(.6)}12%,42%{opacity:1;transform:scale(1)}55%{opacity:0}}' +
-    '@keyframes storyHeartFloat{0%{opacity:0;transform:translateY(0) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-130px) scale(1.2)}}' +
-    '@keyframes storyPhoneBounce{from{transform:translateX(-50%) translateY(0) rotate(-5deg)}to{transform:translateX(-50%) translateY(-16px) rotate(5deg)}}';
+    '#adBox{display:none;position:fixed;inset:0;background:linear-gradient(160deg,#7c3aed,#312e81);z-index:4000;overflow:hidden;max-width:520px;margin:0 auto;color:#fff;text-align:center}' +
+    '#adClose{position:absolute;top:16px;right:16px;background:#fff;color:#7c3aed;border:0;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;z-index:5}' +
+    '#adBadge{position:absolute;top:22px;left:18px;background:#f59e0b;color:#fff;padding:6px 14px;border-radius:999px;font-weight:bold;font-size:14px}' +
+    '.adSlide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px;opacity:0;animation:adSlideShow 12s ease infinite}' +
+    '.adIcon{font-size:110px;animation:adBounce 1s ease infinite alternate}' +
+    '.adHead{font-size:42px;font-weight:bold;margin-top:16px;line-height:1.2}' +
+    '.adSub{font-size:20px;color:#e9d5ff;margin-top:12px;line-height:1.5}' +
+    '#adJoin{position:absolute;left:50%;transform:translateX(-50%);bottom:15%;background:#f59e0b;color:#fff;border:0;border-radius:999px;padding:16px 42px;font-size:22px;font-weight:bold;cursor:pointer;animation:adJoinPulse 1s ease infinite alternate;z-index:5}' +
+    '.adFriend{position:absolute;bottom:4%;font-size:52px;animation:adWalk 8s linear infinite}' +
+    '.adHeart{position:absolute;font-size:26px;opacity:0;animation:adHeartFloat 4s ease infinite}' +
+    '@keyframes adSlideShow{0%{opacity:0;transform:scale(.85)}4%,21%{opacity:1;transform:scale(1)}25%,100%{opacity:0;transform:scale(1.08)}}' +
+    '@keyframes adBounce{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-18px) rotate(4deg)}}' +
+    '@keyframes adJoinPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.1)}}' +
+    '@keyframes adWalk{from{left:-70px}to{left:110%}}' +
+    '@keyframes adHeartFloat{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(-140px)}}';
   document.head.appendChild(style);
 
   var box = document.createElement('div');
-  box.id = 'storyBox';
+  box.id = 'adBox';
   box.innerHTML =
-    '<button id="storyClose">✕</button>' +
-    '<div id="storyTitle">💬 Bondhu Chat</div>' +
-    '<div class="storySun">☀️</div>' +
-    '<div class="storyCloud" style="top:110px">☁️</div>' +
-    '<div class="storyCloud" style="top:170px;animation-delay:5s;font-size:40px">☁️</div>' +
-    '<div class="storyCloud" style="top:90px;animation-delay:9s;font-size:44px">☁️</div>' +
-    '<div class="storyTree" style="left:4%">🌳</div>' +
-    '<div class="storyTree" style="right:4%">🌳</div>' +
-    '<div id="storyPhone">📱</div>' +
-    '<div class="storyBubble" style="left:12%;bottom:56%">Hi friend! 👋</div>' +
-    '<div class="storyBubble" style="right:10%;bottom:62%;animation-delay:1.6s">Hello! 😀</div>' +
-    '<div class="storyBubble" style="left:16%;bottom:68%;animation-delay:3.2s">Let\'s chat! 💬</div>' +
-    '<div class="storyBubble" style="right:14%;bottom:52%;animation-delay:4.8s">Okay! 🎉</div>' +
-    '<div class="storyHeart" style="left:30%;bottom:42%">💜</div>' +
-    '<div class="storyHeart" style="left:55%;bottom:40%;animation-delay:1.2s">❤️</div>' +
-    '<div class="storyHeart" style="left:70%;bottom:44%;animation-delay:2.2s">💜</div>' +
-    '<div class="storyFriend" style="animation-delay:0s">🚶</div>' +
-    '<div class="storyFriend" style="animation-delay:2.2s;font-size:58px">🚶‍♀️</div>' +
-    '<div class="storyFriend" style="animation-delay:4.4s;font-size:54px">🧒</div>' +
-    '<div class="storyFriend" style="animation-delay:1.1s;font-size:50px;bottom:12%">🐶</div>';
+    '<div id="adBadge">📣 AD</div>' +
+    '<button id="adClose">✕</button>' +
+    '<div class="adSlide" style="animation-delay:0s">' +
+      '<div class="adIcon">💬</div>' +
+      '<div class="adHead">Bondhu Chat</div>' +
+      '<div class="adSub">Chat with your friends<br>anytime, anywhere! 💜</div>' +
+    '</div>' +
+    '<div class="adSlide" style="animation-delay:3s">' +
+      '<div class="adIcon">👥</div>' +
+      '<div class="adHead">Group Chat</div>' +
+      '<div class="adSub">All your friends<br>in one group! 🎉</div>' +
+    '</div>' +
+    '<div class="adSlide" style="animation-delay:6s">' +
+      '<div class="adIcon">📹</div>' +
+      '<div class="adHead">Video Call</div>' +
+      '<div class="adSub">See your friends<br>face to face! 😀</div>' +
+    '</div>' +
+    '<div class="adSlide" style="animation-delay:9s">' +
+      '<div class="adIcon">🎮</div>' +
+      '<div class="adHead">Games & Fun</div>' +
+      '<div class="adSub">Play, laugh and<br>enjoy together! 🏆</div>' +
+    '</div>' +
+    '<div class="adHeart" style="left:22%;bottom:30%">💜</div>' +
+    '<div class="adHeart" style="left:68%;bottom:28%;animation-delay:1.3s">❤️</div>' +
+    '<div class="adHeart" style="left:45%;bottom:26%;animation-delay:2.4s">⭐</div>' +
+    '<button id="adJoin">Join Now! 🚀</button>' +
+    '<div class="adFriend" style="animation-delay:0s">🚶</div>' +
+    '<div class="adFriend" style="animation-delay:2.6s;font-size:46px">🚶‍♀️</div>' +
+    '<div class="adFriend" style="animation-delay:5.2s;font-size:44px">🧒</div>';
   document.body.appendChild(box);
 
-  document.getElementById('storyClose').onclick = function(){
-    box.style.display = 'none';
-  };
+  function closeAd(){ box.style.display = 'none'; }
+  document.getElementById('adClose').onclick = closeAd;
+  document.getElementById('adJoin').onclick = closeAd;
 
-  setInterval(function(){
-    document.querySelectorAll('h1,h2,div,span').forEach(function(el){
-      if(el.dataset.story) return;
-      if(el.children.length === 0 && el.textContent.indexOf('Bondhu') !== -1 && el.textContent.indexOf('Chat') !== -1){
-        el.dataset.story = '1';
-        el.style.cursor = 'pointer';
-        el.onclick = function(){ box.style.display = 'block'; };
+  document.addEventListener('click', function(e){
+    var el = e.target;
+    for(var i = 0; i < 4 && el; i++){
+      var text = (el.textContent || '').trim();
+      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : {top:999};
+      if(text.indexOf('Bondhu') !== -1 && text.indexOf('Chat') !== -1 && rect.top < 170){
+        box.style.display = 'block';
+        return;
       }
-    });
-  }, 1000);
+      el = el.parentNode;
+    }
+  }, true);
 })();
